@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cannon Ball Game</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333333;
+            min-height: 100vh;
+            transition: background 0.5s ease;
+        }
+
+        body.theme-purple {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        body.theme-blue {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        body.theme-green {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+
+        body.theme-orange {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        }
+
+        body.theme-pink {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        body.theme-dark {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+        }
+
+        /* 背景模様 */
+        body.pattern-dots::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: radial-gradient(circle, rgba(255, 255, 255, 0.3) 2px, transparent 2px);
+            background-size: 20px 20px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body.pattern-grid::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+            background-size: 30px 30px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body.pattern-diagonal::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: repeating-linear-gradient(45deg,
+                    transparent,
+                    transparent 20px,
+                    rgba(255, 255, 255, 0.1) 20px,
+                    rgba(255, 255, 255, 0.1) 22px);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body.pattern-circles::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: radial-gradient(circle, transparent 20%, rgba(255, 255, 255, 0.05) 20%, rgba(255, 255, 255, 0.05) 80%, transparent 80%);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        #container {
+            position: relative;
+            z-index: 1;
+        }
+
+        #container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #ffffff;
+            font-size: 48px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            font-weight: bold;
+            transition: color 0.3s ease;
+        }
+
+        body.text-white h1,
+        body.text-white #timer {
+            color: #ffffff;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        body.text-black h1,
+        body.text-black #timer {
+            color: #000000;
+            text-shadow: 2px 2px 4px rgba(255, 255, 255, 0.5);
+        }
+
+        body.text-yellow h1,
+        body.text-yellow #timer {
+            color: #ffeb3b;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        body.text-cyan h1,
+        body.text-cyan #timer {
+            color: #00e5ff;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        body.text-pink h1,
+        body.text-pink #timer {
+            color: #ff4081;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        #controls {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            border: none;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: inline-block;
+            width: 120px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        select,
+        button {
+            padding: 10px 16px;
+            border-radius: 8px;
+            border: 2px solid #ddd;
+            background-color: #ffffff;
+            color: #333;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        select:hover {
+            border-color: #667eea;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+        }
+
+        input[type="color"] {
+            width: 50px;
+            height: 38px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-left: 10px;
+            transition: all 0.3s ease;
+        }
+
+        input[type="color"]:hover {
+            border-color: #667eea;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+        }
+
+        button {
+            margin-right: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #ffffff;
+            border: none;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: linear-gradient(135deg, #cccccc 0%, #999999 100%);
+            color: #666666;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        #gameCanvas {
+            display: block;
+            margin: 0 auto;
+            background-color: #ffffff;
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        #gameInfo {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            border: none;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .player-info {
+            padding: 15px;
+            margin: 5px;
+            border-radius: 12px;
+            min-width: 200px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-left: 5px solid #333;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .player-info:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .player-info.eliminated {
+            opacity: 0.5;
+            filter: grayscale(100%);
+        }
+
+        #timer {
+            text-align: center;
+            font-size: 32px;
+            margin: 15px 0;
+            color: #ffffff;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px 20px;
+            border-radius: 10px;
+            display: inline-block;
+            width: auto;
+            margin-left: 50%;
+            transform: translateX(-50%);
+            transition: color 0.3s ease;
+        }
+
+        #cardArea {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 20px;
+            border: none;
+            min-height: 120px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        #cardArea h3 {
+            margin: 0 0 20px 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        #cardContainer {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .effect-card {
+            width: 90px;
+            height: 70px;
+            background-color: #ffffff;
+            border: 3px solid #4a90e2;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .effect-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+            transition: left 0.5s;
+        }
+
+        .effect-card:hover::before {
+            left: 100%;
+        }
+
+        .effect-card:hover {
+            transform: translateY(-8px) scale(1.05);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+        }
+
+        .effect-card:active {
+            transform: translateY(-4px) scale(1.02);
+        }
+
+        .empty-message {
+            color: #999;
+            font-size: 16px;
+            padding: 30px;
+            font-style: italic;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="container">
+        <h1>🎯 Cannon Ball Game</h1>
+
+        <div id="controls">
+            <div class="control-group">
+                <label>背景テーマ:</label>
+                <select id="backgroundTheme">
+                    <option value="purple">紫</option>
+                    <option value="blue">青</option>
+                    <option value="green">緑</option>
+                    <option value="orange">オレンジ</option>
+                    <option value="pink">ピンク</option>
+                    <option value="dark">ダーク</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>背景模様:</label>
+                <select id="backgroundPattern">
+                    <option value="none">なし</option>
+                    <option value="dots">ドット</option>
+                    <option value="grid">グリッド</option>
+                    <option value="diagonal">斜め線</option>
+                    <option value="circles">円</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>文字の色:</label>
+                <select id="textColor">
+                    <option value="white" selected>白</option>
+                    <option value="black">黒</option>
+                    <option value="yellow">黄色</option>
+                    <option value="cyan">水色</option>
+                    <option value="pink">ピンク</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>プレイヤー数:</label>
+                <select id="playerCount">
+                    <option value="2">2人</option>
+                    <option value="3">3人</option>
+                    <option value="4" selected>4人</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>Player 1:</label>
+                <select id="player1Type">
+                    <option value="human">人間</option>
+                    <option value="ai-easy">AI (Easy)</option>
+                    <option value="ai-hard">AI (Hard)</option>
+                </select>
+                <input type="color" id="player1Color" value="#ff0000" title="色を選ぶ">
+                <select id="player1Position" title="キャノンの位置">
+                    <option value="0">左上</option>
+                    <option value="1">右上</option>
+                    <option value="2">左下</option>
+                    <option value="3">右下</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>Player 2:</label>
+                <select id="player2Type">
+                    <option value="human">人間</option>
+                    <option value="ai-easy">AI (Easy)</option>
+                    <option value="ai-hard">AI (Hard)</option>
+                </select>
+                <input type="color" id="player2Color" value="#0000ff" title="色を選ぶ">
+                <select id="player2Position" title="キャノンの位置">
+                    <option value="0">左上</option>
+                    <option value="1" selected>右上</option>
+                    <option value="2">左下</option>
+                    <option value="3">右下</option>
+                </select>
+            </div>
+
+            <div class="control-group" id="player3Group">
+                <label>Player 3:</label>
+                <select id="player3Type">
+                    <option value="human">人間</option>
+                    <option value="ai-easy">AI (Easy)</option>
+                    <option value="ai-hard">AI (Hard)</option>
+                </select>
+                <input type="color" id="player3Color" value="#00ff00" title="色を選ぶ">
+                <select id="player3Position" title="キャノンの位置">
+                    <option value="0">左上</option>
+                    <option value="1">右上</option>
+                    <option value="2" selected>左下</option>
+                    <option value="3">右下</option>
+                </select>
+            </div>
+
+            <div class="control-group" id="player4Group">
+                <label>Player 4:</label>
+                <select id="player4Type">
+                    <option value="human">人間</option>
+                    <option value="ai-easy">AI (Easy)</option>
+                    <option value="ai-hard">AI (Hard)</option>
+                </select>
+                <input type="color" id="player4Color" value="#ffff00" title="色を選ぶ">
+                <select id="player4Position" title="キャノンの位置">
+                    <option value="0">左上</option>
+                    <option value="1">右上</option>
+                    <option value="2">左下</option>
+                    <option value="3" selected>右下</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <button id="startBtn">ゲーム開始</button>
+                <button id="saveBtn" disabled>保存</button>
+                <button id="loadBtn" disabled>読み込み</button>
+            </div>
+        </div>
+
+        <div id="timer">経過時間: 0:00</div>
+
+        <canvas id="gameCanvas" width="1200" height="950"></canvas>
+
+        <div id="cardArea">
+            <h3>🎴 あなたのカード</h3>
+            <div id="cardContainer">
+                <div class="empty-message">スピンエリアに入ると、カードがもらえます</div>
+            </div>
+        </div>
+
+        <div id="gameInfo"></div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+</body>
+
+</html>
