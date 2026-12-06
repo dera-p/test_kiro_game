@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧪 CANNON ROYALE - 自動テスト & 演出検証ダッシュボード</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+            background: radial-gradient(ellipse at center, #0d1b33 0%, #050a14 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1380px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* ヘッダー */
+        .top-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            padding: 16px 24px;
+            background: rgba(10, 18, 36, 0.85);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .title-block {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .logo-badge {
+            font-family: 'Impact', 'Arial Black', sans-serif;
+            font-size: 26px;
+            line-height: 0.95;
+            text-align: center;
+        }
+
+        .logo-badge .c1 {
+            display: block;
+            color: #fef08a;
+            text-shadow: 0 2px 0 #b45309;
+        }
+
+        .logo-badge .c2 {
+            display: block;
+            color: #38bdf8;
+            text-shadow: 0 2px 0 #0369a1;
+        }
+
+        .title-text h1 {
+            font-size: 22px;
+            font-weight: 900;
+            color: #f8fafc;
+        }
+
+        .title-text p {
+            font-size: 13px;
+            color: #94a3b8;
+            margin-top: 2px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 10px 18px;
+            font-size: 14px;
+            font-weight: 800;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(34, 197, 94, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
+        }
+
+        /* サマリーメトリクス */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 14px;
+        }
+
+        .metric-card {
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 14px;
+            padding: 16px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+        }
+
+        .metric-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-value {
+            font-size: 32px;
+            font-weight: 900;
+            font-family: 'Impact', 'Segoe UI', sans-serif;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 8px;
+            background: rgba(30, 41, 59, 0.9);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 6px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #22c55e, #38bdf8);
+            transition: width 0.4s ease;
+        }
+
+        /* 演出・ギミック検証サンドボックス */
+        .sandbox-section {
+            position: relative;
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            border-radius: 16px;
+            padding: 20px 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+            overflow: hidden;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 900;
+            color: #38bdf8;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .sandbox-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 24px;
+            align-items: center;
+        }
+
+        @media (max-width: 900px) {
+            .sandbox-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .roulette-test-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            background: rgba(6, 11, 25, 0.75);
+            padding: 18px;
+            border-radius: 14px;
+            border: 1px solid rgba(250, 204, 21, 0.25);
+        }
+
+        /* ルーレットウィジェット（ゲーム本編と同等） */
+        #sandboxRouletteWidget {
+            display: flex;
+            align-items: center;
+            background: rgba(8, 15, 30, 0.92);
+            border: 2px solid rgba(250, 204, 21, 0.65);
+            border-radius: 14px;
+            padding: 6px 16px;
+            gap: 14px;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        #sandboxRouletteWidget.spinning-active {
+            transform: scale(1.06);
+            border-color: #facc15;
+            box-shadow: 0 0 30px rgba(250, 204, 21, 0.75);
+        }
+
+        .roulette-side-box {
+            min-width: 120px;
+            text-align: center;
+            font-weight: 800;
+            font-size: 14px;
+            line-height: 1.25;
+        }
+
+        .roulette-wheel-wrapper {
+            position: relative;
+            width: 96px;
+            height: 96px;
+            border-radius: 50%;
+            border: 4px solid #e2e8f0;
+            box-shadow: 0 0 18px rgba(250, 204, 21, 0.65), inset 0 0 8px rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #0f172a;
+        }
+
+        .roulette-wheel-wrapper::before {
+            content: '▼';
+            position: absolute;
+            top: -14px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #ef4444;
+            font-size: 18px;
+            z-index: 5;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+        }
+
+        #sandboxWheelCanvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            transition: transform 1.1s cubic-bezier(0.12, 0.85, 0.2, 1);
+        }
+
+        .roulette-wheel-center {
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffffff 0%, #94a3b8 100%);
+            border: 2px solid #334155;
+            z-index: 3;
+        }
+
+        .spin-btn-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .spin-trigger-btn {
+            padding: 7px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: rgba(30, 41, 59, 0.9);
+            color: #f8fafc;
+            font-weight: 800;
+            font-size: 13px;
+            cursor: pointer;
+            transition: transform 0.12s, background 0.12s;
+        }
+
+        .spin-trigger-btn:hover {
+            transform: scale(1.08);
+            background: rgba(56, 189, 248, 0.25);
+            border-color: #38bdf8;
+        }
+
+        /* カードデッキプレビュー */
+        .card-preview-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            background: rgba(6, 11, 25, 0.75);
+            padding: 18px;
+            border-radius: 14px;
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            min-height: 220px;
+            justify-content: center;
+        }
+
+        #sandboxCardContainer {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding: 10px;
+        }
+
+        .effect-card {
+            position: relative;
+            width: 78px;
+            height: 110px;
+            border-radius: 12px;
+            border: 3px solid #4ade80;
+            background: linear-gradient(160deg, #064e3b 0%, #022c22 100%);
+            color: #ffffff;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 7px 5px;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.65);
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+            user-select: none;
+        }
+
+        .effect-card:hover {
+            transform: translateY(-12px) scale(1.08) !important;
+            z-index: 20 !important;
+            box-shadow: 0 14px 26px rgba(56, 189, 248, 0.45);
+        }
+
+        .card-top-label {
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            opacity: 0.9;
+        }
+
+        .card-main-value {
+            font-family: 'Impact', 'Arial Black', sans-serif;
+            font-size: 24px;
+            font-weight: 900;
+            line-height: 1;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+        }
+
+        .card-bottom-label {
+            font-size: 9px;
+            font-weight: 800;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: rgba(0, 0, 0, 0.35);
+        }
+
+        /* 飛行カード＆カットインバナー */
+        .flying-reward-card {
+            position: fixed;
+            width: 82px;
+            height: 112px;
+            border-radius: 12px;
+            border: 3px solid #facc15;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 6px;
+            font-weight: 900;
+            color: #fff;
+            box-shadow: 0 0 30px rgba(250, 204, 21, 0.9);
+            z-index: 9999;
+            pointer-events: none;
+            transition: transform 0.72s cubic-bezier(0.2, 0.9, 0.25, 1),
+                        left 0.72s cubic-bezier(0.2, 0.9, 0.25, 1),
+                        top 0.72s cubic-bezier(0.2, 0.9, 0.25, 1),
+                        opacity 0.72s ease;
+        }
+
+        .card-cutin-banner {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.5);
+            padding: 12px 28px;
+            border-radius: 999px;
+            font-family: 'Impact', 'Segoe UI', sans-serif;
+            font-size: 24px;
+            font-weight: 900;
+            color: #ffffff;
+            background: rgba(15, 23, 42, 0.95);
+            border: 3px solid #facc15;
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.8), 0 0 28px rgba(250, 204, 21, 0.65);
+            z-index: 150;
+            pointer-events: none;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: cutinPop 1.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes cutinPop {
+            0%   { opacity: 0; transform: translate(-50%, -30%) scale(0.4); }
+            18%  { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+            30%  { opacity: 1; transform: translate(-50%, -50%) scale(1.0); }
+            80%  { opacity: 1; transform: translate(-50%, -50%) scale(1.0); }
+            100% { opacity: 0; transform: translate(-50%, -70%) scale(0.85); }
+        }
+
+        /* テストスイート一覧グリッド */
+        .suites-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 16px;
+        }
+
+        .suite-card {
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 14px;
+            padding: 16px 20px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .suite-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+            padding-bottom: 8px;
+        }
+
+        .suite-name {
+            font-size: 15px;
+            font-weight: 800;
+            color: #e2e8f0;
+        }
+
+        .suite-badge {
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .suite-badge.pass {
+            background: rgba(34, 197, 94, 0.18);
+            color: #4ade80;
+            border: 1px solid rgba(34, 197, 94, 0.5);
+        }
+
+        .suite-badge.fail {
+            background: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.5);
+        }
+
+        .test-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .test-item {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 7px 10px;
+            border-radius: 8px;
+            background: rgba(30, 41, 59, 0.55);
+            font-size: 13px;
+        }
+
+        .test-item.pass {
+            border-left: 3px solid #22c55e;
+        }
+
+        .test-item.fail {
+            border-left: 3px solid #ef4444;
+            background: rgba(127, 29, 29, 0.35);
+        }
+
+        .test-title {
+            color: #f1f5f9;
+            font-weight: 600;
+        }
+
+        .test-error {
+            font-size: 12px;
+            color: #fca5a5;
+            margin-top: 4px;
+            font-family: monospace;
+        }
+
+        .test-time {
+            color: #94a3b8;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- トップバー -->
+        <header class="top-header">
+            <div class="title-block">
+                <div class="logo-badge">
+                    <span class="c1">CANNON</span>
+                    <span class="c2">ROYALE</span>
+                </div>
+                <div class="title-text">
+                    <h1>🧪 自動テスト & 演出検証ダッシュボード</h1>
+                    <p>モジュール分割後の全ゲームロジック・UI計算の自動検証と、ルーレット＆カード演出のインタラクティブ確認画面</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button id="rerunTestsBtn" class="btn btn-primary">🔄 全テスト再実行</button>
+                <a href="./index.html" class="btn btn-secondary">🎮 ゲーム本編へ戻る</a>
+            </div>
+        </header>
+
+        <!-- サマリーメトリクス -->
+        <section class="summary-grid">
+            <div class="metric-card">
+                <span class="metric-label">総テストケース数</span>
+                <span id="metricTotal" class="metric-value" style="color:#38bdf8;">0</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">合格 (PASSED)</span>
+                <span id="metricPassed" class="metric-value" style="color:#4ade80;">0</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">失敗 (FAILED)</span>
+                <span id="metricFailed" class="metric-value" style="color:#f87171;">0</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">合格率 & ステータス</span>
+                <span id="metricRate" class="metric-value" style="color:#facc15;">0%</span>
+                <div class="progress-bar-bg">
+                    <div id="metricProgressBar" class="progress-bar-fill"></div>
+                </div>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">実行時間</span>
+                <span id="metricDuration" class="metric-value" style="color:#cbd5e1;">0 ms</span>
+            </div>
+        </section>
+
+        <!-- インタラクティブ演出・ギミック検証サンドボックス -->
+        <section id="sandboxSection" class="sandbox-section">
+            <div class="section-title">
+                <span>✨ ビジュアル演出・ギミック検証サンドボックス（クリックで動作確認）</span>
+                <span style="font-size:12px; color:#94a3b8; font-weight:600;">下のボタンでルーレットのピタ止め回転＆カード飛行、カードクリックでカットイン発動をテストできます</span>
+            </div>
+            <div class="sandbox-grid">
+                <!-- 左：ルーレットピタ止め検証 -->
+                <div class="roulette-test-box">
+                    <div id="sandboxRouletteWidget">
+                        <div id="sandboxLeftStatus" class="roulette-side-box" style="color:#4ade80;">
+                            SANDBOX<br>ROULETTE
+                        </div>
+                        <div class="roulette-wheel-wrapper">
+                            <canvas id="sandboxWheelCanvas" width="164" height="164"></canvas>
+                            <div class="roulette-wheel-center"></div>
+                        </div>
+                        <div id="sandboxRightStatus" class="roulette-side-box" style="color:#facc15;">
+                            効果を選んで<br>スピン！
+                        </div>
+                    </div>
+                    <div id="spinButtonsContainer" class="spin-btn-grid"></div>
+                </div>
+
+                <!-- 右：獲得カードデッキ＆カットイン発動検証 -->
+                <div class="card-preview-box">
+                    <div style="font-size:13px; font-weight:800; color:#cbd5e1;">
+                        🃏 獲得パワーカードデッキ（カードをクリックすると発動カットイン演出を再生！）
+                    </div>
+                    <div id="sandboxCardContainer"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 自動テストスイート結果一覧 -->
+        <section>
+            <div class="section-title" style="margin-bottom: 12px;">
+                <span>📋 モジュール別・自動テスト実行結果</span>
+            </div>
+            <div id="suitesGrid" class="suites-grid"></div>
+        </section>
+    </div>
+
+    <script type="module" src="/src/test-runner.ts"></script>
+</body>
+
+</html>
