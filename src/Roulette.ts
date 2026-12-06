@@ -6,7 +6,7 @@ import type { RouletteEffect } from './types/core';
  * 
  * 要件8.1, 8.2に対応:
  * - スピンエリアで発動
- * - 9つの効果（✖️3、✖️4、バリア、30秒間無効化、+50、+100、+150、奪う、+1）をランダムに選択
+ * - 10の効果（✖️3、✖️4、バリア、30秒間無効化、+50、+100、+150、奪う、+1、クロス）をランダムに選択
  * - +1は他の効果より高確率で出現
  */
 export class Roulette implements IRoulette {
@@ -20,6 +20,7 @@ export class Roulette implements IRoulette {
         { effect: "plus100", weight: 1 },
         { effect: "plus150", weight: 1 },
         { effect: "steal", weight: 1 },
+        { effect: "cross", weight: 1 },
         { effect: "plus1", weight: 3 }  // +1は3倍の確率（低く）
     ];
 

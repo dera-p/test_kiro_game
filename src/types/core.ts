@@ -32,7 +32,7 @@ export type DeviceArea = "multiplier" | "auto_fire" | "spin";
 /**
  * ルーレットの効果
  */
-export type RouletteEffect = "x3" | "x4" | "barrier" | "disabled" | "plus50" | "plus100" | "plus150" | "steal" | "plus1";
+export type RouletteEffect = "x3" | "x4" | "barrier" | "disabled" | "plus50" | "plus100" | "plus150" | "steal" | "plus1" | "cross";
 
 /**
  * タイルの状態
@@ -84,7 +84,8 @@ export interface GameState {
  */
 export interface PlayerConfig {
     isAI: boolean;
-    aiDifficulty?: "easy" | "hard";
+    aiDifficulty?: "easy" | "hard" | "baby";
     color: PlayerColor;
     position?: number; // キャノンの位置（0=左上, 1=右上, 2=左下, 3=右下）
+    inputType?: 'keyboard' | 'gamepad'; // 人間プレイヤーの入力タイプ
 }

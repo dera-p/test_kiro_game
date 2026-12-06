@@ -210,7 +210,8 @@ export function demonstrateRouletteProbability(spins: number = 10000): void {
         plus50: 0,
         plus100: 0,
         plus150: 0,
-        steal: 0
+        steal: 0,
+        cross: 0
     };
 
     // Spin many times
@@ -230,5 +231,6 @@ export function demonstrateRouletteProbability(spins: number = 10000): void {
     console.log(`  +100:     ${counts.plus100} (${(counts.plus100 / spins * 100).toFixed(2)}%)`);
     console.log(`  +150:     ${counts.plus150} (${(counts.plus150 / spins * 100).toFixed(2)}%)`);
     console.log(`  奪う:     ${counts.steal} (${(counts.steal / spins * 100).toFixed(2)}%)`);
+    console.log(`  クロス:   ${counts.cross} (${(counts.cross / spins * 100).toFixed(2)}%)`);
     console.log(`\nExpected: ~11.1% for each effect`);
 }

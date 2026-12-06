@@ -4,9 +4,9 @@ import type { RouletteEffect } from './types/core';
 
 describe('Roulette', () => {
     describe('spin()', () => {
-        it('should return one of the nine valid effects', () => {
+        it('should return one of the ten valid effects', () => {
             const roulette = new Roulette();
-            const validEffects: RouletteEffect[] = ["x3", "x4", "barrier", "disabled", "plus50", "plus100", "plus150", "steal", "plus1"];
+            const validEffects: RouletteEffect[] = ["x3", "x4", "barrier", "disabled", "plus50", "plus100", "plus150", "steal", "plus1", "cross"];
 
             const result = roulette.spin();
 
@@ -36,8 +36,8 @@ describe('Roulette', () => {
                 results.add(roulette.spin());
             }
 
-            // With 1000 spins, we should get all 9 effects
-            expect(results.size).toBe(9);
+            // With 1000 spins, we should get all 10 effects
+            expect(results.size).toBe(10);
             expect(results.has("x3")).toBe(true);
             expect(results.has("x4")).toBe(true);
             expect(results.has("barrier")).toBe(true);
@@ -47,6 +47,7 @@ describe('Roulette', () => {
             expect(results.has("plus150")).toBe(true);
             expect(results.has("steal")).toBe(true);
             expect(results.has("plus1")).toBe(true);
+            expect(results.has("cross")).toBe(true);
         });
     });
 });

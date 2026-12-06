@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { applyRouletteEffect, BARRIER_DURATION, DISABLED_DURATION } from './RouletteEffects';
+import { applyRouletteEffect, applyCrossSpearEffect, BARRIER_DURATION, DISABLED_DURATION } from './RouletteEffects';
+import { BoardImpl } from './Board';
 import type { Player } from './interfaces/Player';
 import type { Device } from './interfaces/Device';
 import type { Cannon } from './interfaces/Cannon';
@@ -163,6 +164,50 @@ describe('RouletteEffects', () => {
             expect(mockPlayer.ballCount).toBe(originalBallCount);
             expect(mockPlayer.device.multiplierArea).toBe(originalMultiplier);
             expect(mockPlayer.disabledTimeRemaining).toBe(originalDisabledTime);
+        });
+
+        it('should paint center cross lines (4 rows/cols) equally dividing 50x50 board when cross effect is applied', () => {
+            const board = new BoardImpl();
+            board.setPlayers([mockPlayer]);
+
+            applyRouletteEffect("cross", mockPlayer, [mockPlayer], board);
+
+            // 50x50ボードでは中央4列(x=23,24,25,26)・中央4行(y=23,24,25,26)が塗られ、左右23列・上下23行に完全等分される
+            const centerIndices = [23, 24, 25, 26];
+            for (let y = 0; y < board.height; y++) {
+                for (const x of centerIndices) {
+                    expect(board.getTile(x, y).color).toBe("red");
+                }
+                expect(board.getTile(22, y).color).toBe(centerIndices.includes(y) ? "red" : null);
+                expect(board.getTile(27, y).color).toBe(centerIndices.includes(y) ? "red" : null);
+            }
+            for (let x = 0; x < board.width; x++) {
+                for (const y of centerIndices) {
+                    expect(board.getTile(x, y).color).toBe("red");
+                }
+            }
+        });
+
+        it('should paint center 4 lines in applyCrossSpearEffect', () => {
+            const painted: Array<{ x: number; y: number }> = [];
+            const customBoard: any = {
+                width: 20,
+                height: 20,
+                getTile: () => ({ x: 0, y: 0, color: null }),
+                setTileColor: (x: number, y: number) => {
+                    painted.push({ x, y });
+                    return true;
+                },
+                initializeCornerAreas: () => {}
+            };
+
+            applyCrossSpearEffect(customBoard, "blue");
+
+            // 20x20 では中央4列(8,9,10,11)と中央4行(8,9,10,11)が塗られ、各側8列/行に等分される
+            const xs = new Set(painted.filter(p => p.y === 0).map(p => p.x));
+            const ys = new Set(painted.filter(p => p.x === 0).map(p => p.y));
+            expect(Array.from(xs).sort((a, b) => a - b)).toEqual([8, 9, 10, 11]);
+            expect(Array.from(ys).sort((a, b) => a - b)).toEqual([8, 9, 10, 11]);
         });
     });
 
