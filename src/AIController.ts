@@ -8,7 +8,7 @@ import type { Player } from './interfaces/Player';
  * 要件13.1-13.5
  */
 export class AIControllerImpl implements AIController {
-    difficulty: "easy" | "hard";
+    difficulty: "easy" | "hard" | "baby";
     private lastDecisionTime: number = 0;
     private decisionCooldown: number;
 
@@ -16,15 +16,17 @@ export class AIControllerImpl implements AIController {
      * AIコントローラーを作成する
      * @param difficulty AI難易度
      */
-    constructor(difficulty: "easy" | "hard") {
+    constructor(difficulty: "easy" | "hard" | "baby") {
         this.difficulty = difficulty;
 
-        // 要件13.5: AIのタイミングは自然（即座の反応ではない）
-        // Easy: 0.3-0.7秒のランダムな間隔
-        // Hard: 0.05-0.15秒のランダムな間隔（より速く）
-        this.decisionCooldown = this.difficulty === "easy"
-            ? 0.3 + Math.random() * 0.4
-            : 0.05 + Math.random() * 0.1;
+        // baby: 2〜4秒のゆっくりした間隔
+        // Easy: 0.3-0.7秒
+        // Hard: 0.05-0.15秒（とても速い）
+        this.decisionCooldown = this.difficulty === "baby"
+            ? 2.0 + Math.random() * 2.0
+            : this.difficulty === "easy"
+                ? 0.3 + Math.random() * 0.4
+                : 0.05 + Math.random() * 0.1;
     }
 
     /**
@@ -45,7 +47,10 @@ export class AIControllerImpl implements AIController {
 
         let shouldFire = false;
 
-        if (this.difficulty === "easy") {
+        if (this.difficulty === "baby") {
+            // baby AI: ほぼ発射しない（0.5%の確率でランダムに発射）
+            shouldFire = Math.random() < 0.005;
+        } else if (this.difficulty === "easy") {
             // 要件13.4: Easy AIは準最適な判断をする
             shouldFire = this.decideFireEasy(cannon, board, allPlayers);
         } else {
@@ -56,9 +61,11 @@ export class AIControllerImpl implements AIController {
         if (shouldFire) {
             this.lastDecisionTime = currentTime;
             // 次のクールダウンをランダムに設定
-            this.decisionCooldown = this.difficulty === "easy"
-                ? 0.3 + Math.random() * 0.4
-                : 0.05 + Math.random() * 0.1;
+            this.decisionCooldown = this.difficulty === "baby"
+                ? 2.0 + Math.random() * 2.0
+                : this.difficulty === "easy"
+                    ? 0.3 + Math.random() * 0.4
+                    : 0.05 + Math.random() * 0.1;
         }
 
         return shouldFire;
@@ -84,6 +91,7 @@ export class AIControllerImpl implements AIController {
         const priorities: { [key: string]: number } = {
             'plus1': 10,      // すぐに使う
             'plus50': 9,
+            'cross': 8.5,     // 中央十字塗り
             'plus100': 8,
             'plus150': 7,
             'x3': 6,

@@ -27,7 +27,7 @@ describe('Ball', () => {
                 1
             );
 
-            ball.update(1); // 1秒経過
+            ball.update(1);
 
             expect(ball.position.x).toBe(15);
             expect(ball.position.y).toBe(13);
@@ -40,7 +40,7 @@ describe('Ball', () => {
                 1
             );
 
-            ball.update(0.5); // 0.5秒経過
+            ball.update(0.5);
 
             expect(ball.position.x).toBe(5);
             expect(ball.position.y).toBe(10);
@@ -85,22 +85,22 @@ describe('Ball', () => {
 
             ball.checkWallCollision(board);
 
-            expect(ball.position.x).toBe(0.5); // マージン分調整
-            expect(ball.velocity.x).toBeGreaterThan(0); // 右向きに反射
-            expect(ball.velocity.y).toBe(3); // Y方向は変わらない
+            expect(ball.position.x).toBe(0.5);
+            expect(ball.velocity.x).toBeGreaterThan(0);
+            expect(ball.velocity.y).toBe(3);
         });
 
         it('should reflect off right wall', () => {
             const ball = new BallImpl(
-                { x: 36, y: 10 },
+                { x: 51, y: 10 },
                 { x: 5, y: 3 },
                 1
             );
 
             ball.checkWallCollision(board);
 
-            expect(ball.position.x).toBe(34.5); // width(35) - margin(0.5)
-            expect(ball.velocity.x).toBeLessThan(0); // 左向きに反射
+            expect(ball.position.x).toBe(49.5); // width(50) - margin(0.5)
+            expect(ball.velocity.x).toBeLessThan(0);
             expect(ball.velocity.y).toBe(3);
         });
 
@@ -115,21 +115,21 @@ describe('Ball', () => {
 
             expect(ball.position.y).toBe(0.5);
             expect(ball.velocity.x).toBe(5);
-            expect(ball.velocity.y).toBeGreaterThan(0); // 下向きに反射
+            expect(ball.velocity.y).toBeGreaterThan(0);
         });
 
         it('should reflect off bottom wall', () => {
             const ball = new BallImpl(
-                { x: 10, y: 36 },
+                { x: 10, y: 51 },
                 { x: 5, y: 3 },
                 1
             );
 
             ball.checkWallCollision(board);
 
-            expect(ball.position.y).toBe(34.5);
+            expect(ball.position.y).toBe(49.5);
             expect(ball.velocity.x).toBe(5);
-            expect(ball.velocity.y).toBeLessThan(0); // 上向きに反射
+            expect(ball.velocity.y).toBeLessThan(0);
         });
 
         it('should handle corner collision (left-top)', () => {
@@ -222,7 +222,7 @@ describe('Ball', () => {
         it('should return null when ball is outside board (x >= width)', () => {
             const board = new BoardImpl();
             const ball = new BallImpl(
-                { x: 35, y: 10 },
+                { x: 50, y: 10 },
                 { x: 5, y: 3 },
                 1
             );
@@ -235,7 +235,7 @@ describe('Ball', () => {
         it('should return null when ball is outside board (y >= height)', () => {
             const board = new BoardImpl();
             const ball = new BallImpl(
-                { x: 10, y: 35 },
+                { x: 10, y: 50 },
                 { x: 5, y: 3 },
                 1
             );
@@ -256,23 +256,21 @@ describe('Ball', () => {
             expect(tile1?.y).toBe(0);
 
             // 右下角
-            const ball2 = new BallImpl({ x: 34.9, y: 34.9 }, { x: 1, y: 1 }, 1);
+            const ball2 = new BallImpl({ x: 49.9, y: 49.9 }, { x: 1, y: 1 }, 1);
             const tile2 = ball2.checkTileCollision(board);
             expect(tile2).not.toBeNull();
-            expect(tile2?.x).toBe(34);
-            expect(tile2?.y).toBe(34);
+            expect(tile2?.x).toBe(49);
+            expect(tile2?.y).toBe(49);
         });
 
         it('should correctly floor fractional positions', () => {
             const board = new BoardImpl();
 
-            // 10.1 -> tile 10
             const ball1 = new BallImpl({ x: 10.1, y: 15.1 }, { x: 1, y: 1 }, 1);
             const tile1 = ball1.checkTileCollision(board);
             expect(tile1?.x).toBe(10);
             expect(tile1?.y).toBe(15);
 
-            // 10.9 -> tile 10
             const ball2 = new BallImpl({ x: 10.9, y: 15.9 }, { x: 1, y: 1 }, 1);
             const tile2 = ball2.checkTileCollision(board);
             expect(tile2?.x).toBe(10);
@@ -289,7 +287,6 @@ describe('Ball', () => {
                 1
             );
 
-            // 移動して壁に当たる
             ball.update(0.5);
             expect(ball.position.x).toBe(-1.5);
 
@@ -297,7 +294,6 @@ describe('Ball', () => {
             expect(ball.position.x).toBe(0.5);
             expect(ball.velocity.x).toBeGreaterThan(0);
 
-            // 反射後の移動
             ball.update(0.5);
             expect(ball.position.x).toBeGreaterThan(0.5);
         });
@@ -312,7 +308,7 @@ describe('Ball', () => {
                 1
             );
 
-            ball.update(0.6); // 移動後: (15.1, 15.1)
+            ball.update(0.6);
 
             const tile = ball.checkTileCollision(board);
             expect(tile).not.toBeNull();

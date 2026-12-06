@@ -34,17 +34,32 @@ export class CannonImpl implements Cannon {
     }
 
     /**
-     * キャノンを回転させる
+     * キャノンを回転させる（90度の範囲内で往復）
      * @param deltaTime 経過時間（秒）
      */
     rotate(deltaTime: number): void {
-        // 要件3.1: 一定速度で連続回転
         this.angle += this.rotationSpeed * deltaTime;
 
-        // 角度を0〜2πの範囲に正規化
-        this.angle = this.angle % (2 * Math.PI);
-        if (this.angle < 0) {
-            this.angle += 2 * Math.PI;
+        // 各コーナーごとの回転範囲（盤面の内側に向けて90度）
+        // 左上(0): 0°〜90°、右上(1): 90°〜180°
+        // 左下(2): 270°〜360°、右下(3): 180°〜270°
+        const ranges: Array<[number, number]> = [
+            [0,             Math.PI / 2],      // 左上: 0〜90度
+            [Math.PI / 2,   Math.PI],          // 右上: 90〜180度
+            [Math.PI * 3/2, Math.PI * 2],      // 左下: 270〜360度
+            [Math.PI,       Math.PI * 3/2],    // 右下: 180〜270度
+        ];
+
+        const posId = this.playerId < 4 ? this.playerId : 0;
+        const [minAngle, maxAngle] = ranges[posId];
+
+        // 範囲を超えたら折り返す（往復）
+        if (this.angle > maxAngle) {
+            this.angle = maxAngle - (this.angle - maxAngle);
+            this.rotationSpeed = -Math.abs(this.rotationSpeed);
+        } else if (this.angle < minAngle) {
+            this.angle = minAngle + (minAngle - this.angle);
+            this.rotationSpeed = Math.abs(this.rotationSpeed);
         }
     }
 
@@ -121,10 +136,18 @@ export class CannonImpl implements Cannon {
             { x: boardWidth - 1, y: boardHeight - 1 } // 右下 - Player 3
         ];
 
+        // 各コーナーの初期角度（範囲の真ん中から開始）
+        const initialAngles: number[] = [
+            Math.PI / 4,       // 左上: 45度（0〜90の真ん中）
+            Math.PI * 3 / 4,   // 右上: 135度（90〜180の真ん中）
+            Math.PI * 7 / 4,   // 左下: 315度（270〜360の真ん中）
+            Math.PI * 5 / 4,   // 右下: 225度（180〜270の真ん中）
+        ];
+
         if (playerId < 0 || playerId >= positions.length) {
             throw new Error(`Invalid playerId: ${playerId}. Must be 0-3.`);
         }
 
-        return new CannonImpl(positions[playerId], playerId);
+        return new CannonImpl(positions[playerId], playerId, Math.PI / 2, initialAngles[playerId]);
     }
 }

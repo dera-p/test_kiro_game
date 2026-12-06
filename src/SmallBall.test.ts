@@ -79,4 +79,33 @@ describe('SmallBall', () => {
             expect(smallBall.position).toBe(0);
         });
     });
+
+    describe('物理演算（ピン反射 & 壁バウンス）', () => {
+        it('ピンに衝突したとき横方向に跳ね返り、衝突イベントが記録される', () => {
+            const smallBall = new SmallBall(0.5);
+            // 1段目のピン (x=0.4, y=0.15) の近傍
+            smallBall.position = 0.14;
+            smallBall.horizontalPosition = 0.41;
+            smallBall.vx = -0.1;
+
+            smallBall.update(0.02);
+
+            expect(smallBall.lastCollision).not.toBeNull();
+            expect(smallBall.lastCollision?.pinX).toBe(0.4);
+            expect(smallBall.lastCollision?.pinY).toBe(0.15);
+            expect(smallBall.vx).toBeGreaterThan(0);
+        });
+
+        it('左右のネオン壁に接触したとき跳ね返る', () => {
+            const smallBall = new SmallBall(0.5);
+            smallBall.position = 0.5;
+            smallBall.horizontalPosition = 0.05;
+            smallBall.vx = -0.5;
+
+            smallBall.update(0.01);
+
+            expect(smallBall.horizontalPosition).toBeGreaterThanOrEqual(0.08);
+            expect(smallBall.vx).toBeGreaterThan(0);
+        });
+    });
 });

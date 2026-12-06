@@ -70,22 +70,20 @@ describe('AI Integration with GameSystem', () => {
             gameSystem.initialize(configs);
             gameSystem.start();
 
-            const initialBallCount = gameSystem.getPlayers()[0].ballCount;
+            const aiPlayer = gameSystem.getPlayers()[0];
+            const initialBallCount = aiPlayer.ballCount;
             const initialBallsCount = gameSystem.getBalls().length;
 
-            // Update game multiple times to give AI a chance to fire
             for (let i = 0; i < 100; i++) {
                 gameSystem.update(0.1);
             }
 
-            const finalBallCount = gameSystem.getPlayers()[0].ballCount;
+            const finalBallCount = aiPlayer.ballCount;
             const finalBallsCount = gameSystem.getBalls().length;
 
-            // AI should have made some decisions (either fired or balls in flight)
-            // Note: Balls might have landed, so we check if anything changed
             const somethingHappened =
-                finalBallCount < initialBallCount ||
-                finalBallsCount > initialBallsCount ||
+                aiPlayer.firedBallCount > 0 ||
+                finalBallCount !== initialBallCount ||
                 finalBallsCount !== initialBallsCount;
 
             expect(somethingHappened).toBe(true);
@@ -103,15 +101,11 @@ describe('AI Integration with GameSystem', () => {
             const aiPlayer = gameSystem.getPlayers()[0];
             aiPlayer.eliminate();
 
-            const ballCountBefore = aiPlayer.ballCount;
-
-            // Update game multiple times
             for (let i = 0; i < 50; i++) {
                 gameSystem.update(0.1);
             }
 
-            // Eliminated AI should not have fired
-            expect(aiPlayer.ballCount).toBe(ballCountBefore);
+            expect(aiPlayer.firedBallCount).toBe(0);
         });
 
         it('should not allow disabled AI players to fire', () => {
@@ -126,15 +120,11 @@ describe('AI Integration with GameSystem', () => {
             const aiPlayer = gameSystem.getPlayers()[0];
             aiPlayer.disable(30);
 
-            const ballCountBefore = aiPlayer.ballCount;
-
-            // Update game a few times (but not enough to expire the disable)
             for (let i = 0; i < 10; i++) {
                 gameSystem.update(0.1);
             }
 
-            // Disabled AI should not have fired
-            expect(aiPlayer.ballCount).toBe(ballCountBefore);
+            expect(aiPlayer.firedBallCount).toBe(0);
         });
 
         it('should not allow AI to fire during auto-fire mode', () => {
@@ -147,21 +137,13 @@ describe('AI Integration with GameSystem', () => {
             gameSystem.start();
 
             const aiPlayer = gameSystem.getPlayers()[0];
-
-            // Give AI lots of balls
             aiPlayer.setBallCount(100);
-
-            // Activate auto-fire
             aiPlayer.autoFireActive = true;
 
-            // Update game a few times
             for (let i = 0; i < 5; i++) {
                 gameSystem.update(0.1);
             }
 
-            // During auto-fire, AI should not manually fire
-            // (auto-fire system handles firing)
-            // We just check that the game doesn't crash
             expect(aiPlayer.autoFireActive).toBe(true);
         });
     });
@@ -176,12 +158,10 @@ describe('AI Integration with GameSystem', () => {
             gameSystem.initialize(configs);
             gameSystem.start();
 
-            // Run game for a while
             for (let i = 0; i < 50; i++) {
                 gameSystem.update(0.1);
             }
 
-            // Game should still be running (no crashes)
             expect(gameSystem.getIsRunning()).toBe(true);
         });
 
@@ -194,12 +174,10 @@ describe('AI Integration with GameSystem', () => {
             gameSystem.initialize(configs);
             gameSystem.start();
 
-            // Run game for a while
             for (let i = 0; i < 50; i++) {
                 gameSystem.update(0.1);
             }
 
-            // Game should still be running (no crashes)
             expect(gameSystem.getIsRunning()).toBe(true);
         });
 
@@ -213,12 +191,10 @@ describe('AI Integration with GameSystem', () => {
             gameSystem.initialize(configs);
             gameSystem.start();
 
-            // Run game for a while
             for (let i = 0; i < 50; i++) {
                 gameSystem.update(0.1);
             }
 
-            // Game should still be running (no crashes)
             expect(gameSystem.getIsRunning()).toBe(true);
         });
     });
@@ -235,14 +211,10 @@ describe('AI Integration with GameSystem', () => {
 
             const aiPlayer = gameSystem.getPlayers()[0];
 
-            // Run game long enough for device effects to trigger
             for (let i = 0; i < 200; i++) {
                 gameSystem.update(0.1);
             }
 
-            // AI should have interacted with device system
-            // (ball count might have changed due to multiplier or auto-fire)
-            // We just verify the game runs without errors
             expect(aiPlayer).toBeDefined();
         });
     });
@@ -257,20 +229,16 @@ describe('AI Integration with GameSystem', () => {
             gameSystem.initialize(configs);
             gameSystem.start();
 
-            // Run game for a bit
             for (let i = 0; i < 20; i++) {
                 gameSystem.update(0.1);
             }
 
-            // Save state
             const savedState = gameSystem.save();
 
-            // Create new game system and load
             const newGameSystem = new GameSystemImpl();
             newGameSystem.initialize(configs);
             newGameSystem.load(savedState);
 
-            // Verify state was restored
             const originalPlayers = gameSystem.getPlayers();
             const loadedPlayers = newGameSystem.getPlayers();
 
@@ -307,17 +275,18 @@ describe('AI Integration with GameSystem', () => {
             const aiPlayer = gameSystem.getPlayers()[0];
             const initialBallCount = aiPlayer.ballCount;
 
-            // Run game long enough for AI to make decisions
             for (let i = 0; i < 100; i++) {
                 gameSystem.update(0.1);
             }
 
-            // AI should have attempted to fire at some point
-            // (ball count decreased or balls were created)
             const finalBallCount = aiPlayer.ballCount;
             const ballsInFlight = gameSystem.getBalls().length;
 
-            expect(finalBallCount <= initialBallCount || ballsInFlight > 0).toBe(true);
+            expect(
+                aiPlayer.firedBallCount > 0 ||
+                finalBallCount <= initialBallCount ||
+                ballsInFlight > 0
+            ).toBe(true);
         });
 
         it('要件13.3: Hard AI evaluates board state and makes strategic decisions', () => {
@@ -329,12 +298,10 @@ describe('AI Integration with GameSystem', () => {
             gameSystem.initialize(configs);
             gameSystem.start();
 
-            // Run game
             for (let i = 0; i < 50; i++) {
                 gameSystem.update(0.1);
             }
 
-            // Hard AI should make strategic decisions without crashing
             expect(gameSystem.getIsRunning()).toBe(true);
         });
 
@@ -347,12 +314,10 @@ describe('AI Integration with GameSystem', () => {
             gameSystem.initialize(configs);
             gameSystem.start();
 
-            // Run game
             for (let i = 0; i < 50; i++) {
                 gameSystem.update(0.1);
             }
 
-            // Easy AI should make decisions without crashing
             expect(gameSystem.getIsRunning()).toBe(true);
         });
 
@@ -370,10 +335,9 @@ describe('AI Integration with GameSystem', () => {
 
             let fireCount = 0;
 
-            // Update very frequently to test timing
             for (let i = 0; i < 100; i++) {
                 const beforeCount = aiPlayer.ballCount;
-                gameSystem.update(0.01); // Small time step
+                gameSystem.update(0.01);
                 const afterCount = aiPlayer.ballCount;
 
                 if (afterCount < beforeCount) {
@@ -381,7 +345,6 @@ describe('AI Integration with GameSystem', () => {
                 }
             }
 
-            // AI should not fire every single frame (natural timing)
             expect(fireCount).toBeLessThan(100);
         });
     });

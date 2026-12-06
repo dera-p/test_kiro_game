@@ -8,7 +8,7 @@ import type { Player } from './Player';
  */
 export interface AIController {
     /** AI難易度 */
-    difficulty: "easy" | "hard";
+    difficulty: "easy" | "hard" | "baby";
 
     /**
      * 発射するかどうかを判断する

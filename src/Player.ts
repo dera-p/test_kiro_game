@@ -14,7 +14,7 @@ export class PlayerImpl implements Player {
     ballCount: number;
     isEliminated: boolean;
     isAI: boolean;
-    aiDifficulty?: "easy" | "hard";
+    aiDifficulty?: "easy" | "hard" | "baby";
     barrierActive: boolean;
     barrierTimeRemaining: number;
     disabledTimeRemaining: number;

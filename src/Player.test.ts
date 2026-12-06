@@ -14,7 +14,7 @@ describe('Player', () => {
 
             expect(player.id).toBe(0);
             expect(player.color).toBe('red');
-            expect(player.ballCount).toBe(10); // 初期玉数は10に変更済み
+            expect(player.ballCount).toBe(10);
             expect(player.isEliminated).toBe(false);
             expect(player.isAI).toBe(false);
             expect(player.barrierActive).toBe(false);
@@ -83,7 +83,7 @@ describe('Player', () => {
             const initialAngle = player.cannon.angle;
             player.eliminate();
 
-            player.update(1);
+            player.update(0.25);
 
             expect(player.cannon.angle).not.toBe(initialAngle);
         });
@@ -269,7 +269,7 @@ describe('Player', () => {
                 { isAI: false, color: 'blue' },
                 { isAI: false, color: 'green' },
                 { isAI: false, color: 'yellow' },
-                { isAI: false, color: 'red' } // 5th player
+                { isAI: false, color: 'red' }
             ];
 
             expect(() => PlayerImpl.createPlayers(configs)).toThrow('Invalid number of players');
@@ -278,7 +278,7 @@ describe('Player', () => {
         it('should throw error for duplicate colors', () => {
             const configs: PlayerConfig[] = [
                 { isAI: false, color: 'red' },
-                { isAI: false, color: 'red' } // duplicate
+                { isAI: false, color: 'red' }
             ];
 
             expect(() => PlayerImpl.createPlayers(configs)).toThrow('unique color');

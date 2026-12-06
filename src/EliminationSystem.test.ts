@@ -20,17 +20,17 @@ describe('EliminationSystem', () => {
 
         it('should return correct position for player 1 (top-right)', () => {
             const pos = getCannonTilePosition(1);
-            expect(pos).toEqual({ x: 34, y: 0 });
+            expect(pos).toEqual({ x: 49, y: 0 });
         });
 
         it('should return correct position for player 2 (bottom-left)', () => {
             const pos = getCannonTilePosition(2);
-            expect(pos).toEqual({ x: 0, y: 34 });
+            expect(pos).toEqual({ x: 0, y: 49 });
         });
 
         it('should return correct position for player 3 (bottom-right)', () => {
             const pos = getCannonTilePosition(3);
-            expect(pos).toEqual({ x: 34, y: 34 });
+            expect(pos).toEqual({ x: 49, y: 49 });
         });
 
         it('should throw error for invalid player id', () => {
@@ -51,11 +51,10 @@ describe('EliminationSystem', () => {
         });
 
         it('should eliminate player when cannon tile changes to different color', () => {
-            // 要件10.1: キャノン真下のタイルが他の色に変わったら脱落
-            board.setTileColor(0, 0, 'red'); // 初期状態
+            board.setTileColor(0, 0, 'red');
             expect(player.isEliminated).toBe(false);
 
-            board.setTileColor(0, 0, 'blue'); // 他の色に変更
+            board.setTileColor(0, 0, 'blue');
             const eliminated = checkElimination(player, board);
 
             expect(eliminated).toBe(true);
@@ -97,9 +96,8 @@ describe('EliminationSystem', () => {
         });
 
         it('should eliminate multiple players when their tiles change', () => {
-            // Player 0と1のタイルを変更
             board.setTileColor(0, 0, 'blue');
-            board.setTileColor(34, 0, 'red');
+            board.setTileColor(49, 0, 'red');
 
             const eliminated = checkAllEliminations(players, board);
 
@@ -130,7 +128,6 @@ describe('EliminationSystem', () => {
         });
 
         it('should return winner when only one player remains', () => {
-            // 要件11.1: 最後の1人が勝者
             players[1].eliminate();
             players[2].eliminate();
             players[3].eliminate();
@@ -163,12 +160,11 @@ describe('EliminationSystem', () => {
 
     describe('getVictoryMessage', () => {
         it('should return correct message for red player', () => {
-            // 要件11.2: 勝利メッセージの表示
             const config: PlayerConfig = { color: 'red', isAI: false };
             const player = new PlayerImpl(0, config);
 
             const message = getVictoryMessage(player);
-            expect(message).toBe('赤プレイヤーの勝利！');
+            expect(message).toBe('プレイヤー 1 (red) の勝利！');
         });
 
         it('should return correct message for blue player', () => {
@@ -176,7 +172,7 @@ describe('EliminationSystem', () => {
             const player = new PlayerImpl(1, config);
 
             const message = getVictoryMessage(player);
-            expect(message).toBe('青プレイヤーの勝利！');
+            expect(message).toBe('プレイヤー 2 (blue) の勝利！');
         });
 
         it('should return correct message for green player', () => {
@@ -184,7 +180,7 @@ describe('EliminationSystem', () => {
             const player = new PlayerImpl(2, config);
 
             const message = getVictoryMessage(player);
-            expect(message).toBe('緑プレイヤーの勝利！');
+            expect(message).toBe('プレイヤー 3 (green) の勝利！');
         });
 
         it('should return correct message for yellow player', () => {
@@ -192,13 +188,12 @@ describe('EliminationSystem', () => {
             const player = new PlayerImpl(3, config);
 
             const message = getVictoryMessage(player);
-            expect(message).toBe('黄プレイヤーの勝利！');
+            expect(message).toBe('プレイヤー 4 (yellow) の勝利！');
         });
     });
 
     describe('isSpectatorMode', () => {
         it('should return true for eliminated player', () => {
-            // 要件10.3: 脱落後は観戦モード
             const config: PlayerConfig = { color: 'red', isAI: false };
             const player = new PlayerImpl(0, config);
 
@@ -231,27 +226,21 @@ describe('EliminationSystem', () => {
         });
 
         it('should handle complete elimination to victory flow', () => {
-            // 初期状態: 勝者なし
             expect(checkVictory(players)).toBeNull();
 
-            // Player 1のキャノン真下を奪う
-            board.setTileColor(34, 0, 'red');
+            // Player 1のキャノン真下(49, 0)を奪う
+            board.setTileColor(49, 0, 'red');
             checkAllEliminations(players, board);
 
-            // Player 1が脱落
             expect(players[1].isEliminated).toBe(true);
             expect(isSpectatorMode(players[1])).toBe(true);
-
-            // 要件10.2: 脱落後は操作不可
             expect(players[1].canControl()).toBe(false);
 
-            // Player 0が勝者
             const winner = checkVictory(players);
             expect(winner).toBe(players[0]);
 
-            // 要件11.2: 勝利メッセージ
             const message = getVictoryMessage(winner!);
-            expect(message).toBe('赤プレイヤーの勝利！');
+            expect(message).toBe('プレイヤー 1 (red) の勝利！');
         });
     });
 });

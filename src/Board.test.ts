@@ -29,10 +29,10 @@ function createMockPlayer(overrides: Partial<Player> = {}): Player {
 
 describe('Board', () => {
     describe('initialization', () => {
-        it('should create a 35×35 grid', () => {
+        it('should create a 50×50 grid', () => {
             const board = new BoardImpl();
-            expect(board.width).toBe(35);
-            expect(board.height).toBe(35);
+            expect(board.width).toBe(50);
+            expect(board.height).toBe(50);
         });
 
         it('should initialize all tiles with null color', () => {
@@ -69,12 +69,12 @@ describe('Board', () => {
 
         it('should throw error for x coordinate >= width', () => {
             const board = new BoardImpl();
-            expect(() => board.getTile(35, 0)).toThrow('Tile coordinates out of bounds');
+            expect(() => board.getTile(50, 0)).toThrow('Tile coordinates out of bounds');
         });
 
         it('should throw error for y coordinate >= height', () => {
             const board = new BoardImpl();
-            expect(() => board.getTile(0, 35)).toThrow('Tile coordinates out of bounds');
+            expect(() => board.getTile(0, 50)).toThrow('Tile coordinates out of bounds');
         });
     });
 
@@ -100,12 +100,11 @@ describe('Board', () => {
             const board = new BoardImpl();
             expect(() => board.setTileColor(-1, 0, 'red')).toThrow('Tile coordinates out of bounds');
             expect(() => board.setTileColor(0, -1, 'red')).toThrow('Tile coordinates out of bounds');
-            expect(() => board.setTileColor(35, 0, 'red')).toThrow('Tile coordinates out of bounds');
-            expect(() => board.setTileColor(0, 35, 'red')).toThrow('Tile coordinates out of bounds');
+            expect(() => board.setTileColor(50, 0, 'red')).toThrow('Tile coordinates out of bounds');
+            expect(() => board.setTileColor(0, 50, 'red')).toThrow('Tile coordinates out of bounds');
         });
 
         it('should prevent color change when barrier is active', () => {
-            // 要件9.1: バリアが有効な間、プレイヤーの色のタイルは他の色に変更されない
             const board = new BoardImpl();
             const mockPlayers = [
                 createMockPlayer({
@@ -119,7 +118,6 @@ describe('Board', () => {
             board.setPlayers(mockPlayers);
             board.setTileColor(5, 10, 'red');
 
-            // バリアが有効なので色変更は防止される
             const result = board.setTileColor(5, 10, 'blue');
             expect(result).toBe(false);
             expect(board.getTile(5, 10).color).toBe('red');
@@ -138,7 +136,6 @@ describe('Board', () => {
             board.setPlayers(mockPlayers);
             board.setTileColor(5, 10, 'red');
 
-            // バリアが無効なので色変更は許可される
             const result = board.setTileColor(5, 10, 'blue');
             expect(result).toBe(true);
             expect(board.getTile(5, 10).color).toBe('blue');
@@ -146,51 +143,61 @@ describe('Board', () => {
     });
 
     describe('initializeCornerAreas', () => {
-        it('should set 12×12 areas in all four corners', () => {
+        function setupFourCornerPlayers(board: BoardImpl) {
+            board.setPlayers([
+                createMockPlayer({ id: 0, color: 'red', cannon: { position: { x: 0, y: 0 } } as any }),
+                createMockPlayer({ id: 1, color: 'blue', cannon: { position: { x: 49, y: 0 } } as any }),
+                createMockPlayer({ id: 2, color: 'green', cannon: { position: { x: 0, y: 49 } } as any }),
+                createMockPlayer({ id: 3, color: 'yellow', cannon: { position: { x: 49, y: 49 } } as any }),
+            ]);
+        }
+
+        it('should set 25×25 areas in all four corners', () => {
             const board = new BoardImpl();
+            setupFourCornerPlayers(board);
             board.initializeCornerAreas();
 
             // 左上 - red
-            for (let y = 0; y < 12; y++) {
-                for (let x = 0; x < 12; x++) {
+            for (let y = 0; y < 25; y++) {
+                for (let x = 0; x < 25; x++) {
                     expect(board.getTile(x, y).color).toBe('red');
                 }
             }
 
             // 右上 - blue
-            for (let y = 0; y < 12; y++) {
-                for (let x = 23; x < 35; x++) {
+            for (let y = 0; y < 25; y++) {
+                for (let x = 25; x < 50; x++) {
                     expect(board.getTile(x, y).color).toBe('blue');
                 }
             }
 
             // 左下 - green
-            for (let y = 23; y < 35; y++) {
-                for (let x = 0; x < 12; x++) {
+            for (let y = 25; y < 50; y++) {
+                for (let x = 0; x < 25; x++) {
                     expect(board.getTile(x, y).color).toBe('green');
                 }
             }
 
             // 右下 - yellow
-            for (let y = 23; y < 35; y++) {
-                for (let x = 23; x < 35; x++) {
+            for (let y = 25; y < 50; y++) {
+                for (let x = 25; x < 50; x++) {
                     expect(board.getTile(x, y).color).toBe('yellow');
                 }
             }
         });
 
-        it('should leave center area uncolored', () => {
+        it('should leave center area uncolored when no players are set', () => {
             const board = new BoardImpl();
             board.initializeCornerAreas();
 
-            // 中央エリアの一部をチェック（17×17エリアなので、17以降が中央）
             expect(board.getTile(17, 17).color).toBeNull();
             expect(board.getTile(17, 18).color).toBeNull();
             expect(board.getTile(18, 17).color).toBeNull();
         });
 
-        it('should create exactly 17×17 areas (289 tiles per corner)', () => {
+        it('should create exactly 25×25 areas (625 tiles per corner)', () => {
             const board = new BoardImpl();
+            setupFourCornerPlayers(board);
             board.initializeCornerAreas();
 
             let redCount = 0;
@@ -208,10 +215,10 @@ describe('Board', () => {
                 }
             }
 
-            expect(redCount).toBe(289); // 17×17 = 289
-            expect(blueCount).toBe(289);
-            expect(greenCount).toBe(289);
-            expect(yellowCount).toBe(289);
+            expect(redCount).toBe(625); // 25×25 = 625
+            expect(blueCount).toBe(625);
+            expect(greenCount).toBe(625);
+            expect(yellowCount).toBe(625);
         });
     });
 });

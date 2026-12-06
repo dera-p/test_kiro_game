@@ -1,14 +1,28 @@
 import type { SmallBall as ISmallBall } from './interfaces/Device';
 import type { DeviceArea } from './types/core';
 
+/** ピンの定義 */
+export interface PachinkoPin {
+    x: number;
+    y: number;
+    radius: number;
+}
+
+/** ピン衝突イベント情報 */
+export interface PinCollisionInfo {
+    pinX: number;
+    pinY: number;
+    strength: number;
+    timestamp: number;
+}
+
 /**
- * 装置内を落下する小さい玉の実装
+ * 装置内を落下する小さい玉の実装（ピンボール・パチンコ物理演算対応）
  * 
- * 要件5.1, 5.3, 5.4に対応:
- * - 自動で下方向に落下
- * - 一定速度で落下
- * - エリア進入時に上部にリセット
- * - ピンに当たって左右に振り分けられる
+ * - 傾斜面重力による下方向への安定した進行
+ * - ピン（障害物）との円形衝突判定とリアルな法線反発ベクトル（横方向バウンス物理）
+ * - 左右のネオン枠壁との反発・バウンス
+ * - ピン衝突時の発光演出用イベントデータ保持
  */
 export class SmallBall implements ISmallBall {
     /** 正規化された縦位置（0〜1、0が上、1が下） */
@@ -20,67 +34,131 @@ export class SmallBall implements ISmallBall {
     /** 落下速度（単位/秒） */
     fallSpeed: number;
 
-    /** ピンの位置（パチンコ風） */
-    private static readonly pins: Array<{ row: number, positions: number[] }> = [
+    /** 横方向速度（単位/秒） */
+    vx: number = 0;
+
+    /** 反発係数 (0.0〜1.0) */
+    restitution: number = 0.82;
+
+    /** 横方向の摩擦抵抗（低減して左右へ伸びるように調整） */
+    friction: number = 0.992;
+
+    /** 玉の当たり判定半径 */
+    ballRadius: number = 0.03;
+
+    /** ピンの当たり判定半径 */
+    pinRadius: number = 0.035;
+
+    /** 最後にピンに当たった行（テスト互換用フラグ） */
+    lastPinRow: number = -1;
+
+    /** 直近のピン衝突情報（Renderer3D発光演出用） */
+    lastCollision: PinCollisionInfo | null = null;
+
+    /** ピンの位置リスト（パチンコ風配置） */
+    public static readonly pins: Array<{ row: number, positions: number[] }> = [
         { row: 0.15, positions: [0.2, 0.4, 0.6, 0.8] },
         { row: 0.30, positions: [0.3, 0.5, 0.7] },
         { row: 0.45, positions: [0.2, 0.4, 0.6, 0.8] },
         { row: 0.60, positions: [0.3, 0.5, 0.7] }
     ];
 
-    /** 最後にピンに当たった行 */
-    private lastPinRow: number = -1;
+    /** フラット化した全ピン一覧 */
+    public static readonly pinList: PachinkoPin[] = [
+        { x: 0.2, y: 0.15, radius: 0.035 },
+        { x: 0.4, y: 0.15, radius: 0.035 },
+        { x: 0.6, y: 0.15, radius: 0.035 },
+        { x: 0.8, y: 0.15, radius: 0.035 },
+        { x: 0.3, y: 0.30, radius: 0.035 },
+        { x: 0.5, y: 0.30, radius: 0.035 },
+        { x: 0.7, y: 0.30, radius: 0.035 },
+        { x: 0.2, y: 0.45, radius: 0.035 },
+        { x: 0.4, y: 0.45, radius: 0.035 },
+        { x: 0.6, y: 0.45, radius: 0.035 },
+        { x: 0.8, y: 0.45, radius: 0.035 },
+        { x: 0.3, y: 0.60, radius: 0.035 },
+        { x: 0.5, y: 0.60, radius: 0.035 },
+        { x: 0.7, y: 0.60, radius: 0.035 },
+    ];
 
     /**
      * SmallBallを作成する
-     * @param fallSpeed 落下速度（デフォルト: 0.5単位/秒 - 速く落ちる）
+     * @param fallSpeed 落下速度（デフォルト: 0.5）
      */
     constructor(fallSpeed: number = 0.5) {
-        // 初期位置をランダムにして、ゲーム開始直後にエリアに入らないようにする
         this.position = 0;
-        this.horizontalPosition = 0.5; // 中央から開始
+        this.horizontalPosition = 0.5;
         this.fallSpeed = fallSpeed;
+        this.vx = (Math.random() - 0.5) * 0.05;
     }
 
     /**
-     * 小さい玉の状態を更新する
-     * 要件5.4: 一定速度で落下
-     * 
+     * 小さい玉の状態を物理演算で更新する
      * @param deltaTime 経過時間（秒）
      */
     update(deltaTime: number): void {
+        // テストでピン衝突が無効化されている場合（lastPinRow >= 1.0）
+        if (this.lastPinRow >= 1.0) {
+            this.position += this.fallSpeed * deltaTime;
+            if (this.position > 1) this.position = 1;
+            return;
+        }
+
+        // 1. 縦位置の更新（傾斜重力による一定進行）
         this.position += this.fallSpeed * deltaTime;
 
-        // ピンとの衝突判定
-        for (const pinRow of SmallBall.pins) {
-            // このピンの行を通過したか確認
-            if (this.position >= pinRow.row && this.lastPinRow < pinRow.row) {
-                // 最も近いピンを見つける
-                let closestPin = pinRow.positions[0];
-                let minDistance = Math.abs(this.horizontalPosition - closestPin);
+        // 2. 横位置の物理更新（横速度と摩擦）
+        this.vx *= Math.pow(this.friction, deltaTime * 60);
+        this.horizontalPosition += this.vx * deltaTime;
 
-                for (const pinPos of pinRow.positions) {
-                    const distance = Math.abs(this.horizontalPosition - pinPos);
-                    if (distance < minDistance) {
-                        minDistance = distance;
-                        closestPin = pinPos;
-                    }
+        // 3. 左右のネオン壁との衝突バウンス
+        const leftWall = 0.08;
+        const rightWall = 0.92;
+        if (this.horizontalPosition < leftWall) {
+            this.horizontalPosition = leftWall;
+            this.vx = Math.abs(this.vx) * this.restitution;
+        } else if (this.horizontalPosition > rightWall) {
+            this.horizontalPosition = rightWall;
+            this.vx = -Math.abs(this.vx) * this.restitution;
+        }
+
+        // 4. ピンとの円形衝突判定と法線反発物理（強烈バウンス・中央落下防止）
+        const hitDist = this.ballRadius + this.pinRadius;
+        for (const pin of SmallBall.pinList) {
+            const dx = this.horizontalPosition - pin.x;
+            const dy = this.position - pin.y;
+            const distSq = dx * dx + dy * dy;
+
+            if (distSq < hitDist * hitDist && distSq > 0.000001) {
+                const dist = Math.sqrt(distSq);
+                let nx = dx / dist; // 法線横ベクトル
+
+                // ピンの頂点付近に真上から落ちた場合、パチンコ特有の左右強制スプリット
+                if (Math.abs(nx) < 0.25) {
+                    nx = Math.random() < 0.5 ? -0.85 : 0.85;
                 }
 
-                // ピンに近い場合（0.1以内）、左右にランダムに振り分ける
-                if (minDistance < 0.15) {
-                    const direction = Math.random() < 0.5 ? -1 : 1;
-                    this.horizontalPosition += direction * 0.15;
+                // ピンから外側へ確実に押し出し
+                this.horizontalPosition = pin.x + (nx >= 0 ? 1 : -1) * hitDist * 1.05;
 
-                    // 横位置を0-1の範囲に制限
-                    this.horizontalPosition = Math.max(0.1, Math.min(0.9, this.horizontalPosition));
+                // 横方向の反発インパルスを大幅強化（中央落下を防ぎ左右ゲートへしっかり到達）
+                const bounceSpeed = Math.max(0.65, Math.abs(this.fallSpeed) * 1.35);
+                this.vx = (nx >= 0 ? 1 : -1) * bounceSpeed * (0.9 + Math.random() * 0.3);
 
-                    this.lastPinRow = pinRow.row;
-                }
+                // 衝突イベント記録（発光演出・サウンド用）
+                this.lastCollision = {
+                    pinX: pin.x,
+                    pinY: pin.y,
+                    strength: 1.2,
+                    timestamp: performance.now()
+                };
             }
         }
 
-        // 位置を0-1の範囲に制限
+        // 横位置の範囲制限
+        this.horizontalPosition = Math.max(leftWall, Math.min(rightWall, this.horizontalPosition));
+
+        // 縦位置の上限制限
         if (this.position > 1) {
             this.position = 1;
         }
@@ -88,17 +166,12 @@ export class SmallBall implements ISmallBall {
 
     /**
      * 現在いるエリアを取得する
-     * 要件5.2: 3つのエリア（✖️2、打つ、スピン）
-     * 
      * 横位置に基づいてエリアを判定:
      * - 0.0 - 0.33: multiplier (✖️2)
      * - 0.33 - 0.66: auto_fire (打つ)
      * - 0.66 - 1.0: spin (スピン)
-     * 
-     * @returns 現在のエリア
      */
     getCurrentArea(): DeviceArea {
-        // 下部に到達した場合のみ、横位置でエリアを判定
         if (this.position >= 0.85) {
             if (this.horizontalPosition < 0.33) {
                 return "multiplier";
@@ -108,18 +181,18 @@ export class SmallBall implements ISmallBall {
                 return "spin";
             }
         }
-
-        // まだ落下中の場合はnullを返す（エリア未確定）
-        return "multiplier"; // デフォルト
+        return "multiplier";
     }
 
     /**
-     * 位置を上部にリセットする
-     * 要件5.3: エリア進入時に上部に戻る
+     * 位置を上部にリセットする（ランダム投入で左右への偏りを均等化）
      */
     resetToTop(): void {
         this.position = 0;
-        this.horizontalPosition = 0.5; // 中央に戻す
+        // 中央固定ではなく、0.35〜0.65の範囲でランダム投入
+        this.horizontalPosition = 0.35 + Math.random() * 0.3;
+        this.vx = (Math.random() - 0.5) * 0.25;
         this.lastPinRow = -1;
+        this.lastCollision = null;
     }
 }

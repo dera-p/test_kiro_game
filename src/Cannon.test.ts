@@ -17,7 +17,7 @@ describe('Cannon', () => {
             expect(cannon.playerId).toBe(playerId);
             expect(cannon.angle).toBe(0);
             expect(cannon.rotationSpeed).toBe(Math.PI / 2);
-            expect(cannon.getBallCount()).toBe(1); // 要件1.4
+            expect(cannon.getBallCount()).toBe(1);
         });
 
         it('カスタム回転速度と初期角度で初期化できる', () => {
@@ -32,44 +32,47 @@ describe('Cannon', () => {
         });
     });
 
-    describe('rotate() - 自動回転', () => {
+    describe('rotate() - 自動回転（90度範囲内の往復）', () => {
         it('一定速度で回転する（要件3.1）', () => {
             const cannon = new CannonImpl({ x: 0, y: 0 }, 0, Math.PI / 2);
             const initialAngle = cannon.angle;
-            const deltaTime = 1.0; // 1秒
+            const deltaTime = 1.0;
 
             cannon.rotate(deltaTime);
 
-            // 1秒後、π/2ラジアン（90度）回転しているはず
             expect(cannon.angle).toBeCloseTo(initialAngle + Math.PI / 2);
         });
 
-        it('複数回の更新で連続的に回転する', () => {
-            const cannon = new CannonImpl({ x: 0, y: 0 }, 0, Math.PI);
+        it('複数回の更新で連続的に回転し、上限(90度)で折り返す', () => {
+            const cannon = new CannonImpl({ x: 0, y: 0 }, 0, Math.PI / 2);
 
-            cannon.rotate(0.5); // 0.5秒
+            cannon.rotate(0.5); // 0 -> π/4
+            expect(cannon.angle).toBeCloseTo(Math.PI / 4);
+
+            cannon.rotate(0.5); // π/4 -> π/2
             expect(cannon.angle).toBeCloseTo(Math.PI / 2);
 
-            cannon.rotate(0.5); // さらに0.5秒
-            expect(cannon.angle).toBeCloseTo(Math.PI);
+            cannon.rotate(0.5); // π/2 を超えて π/4 に折り返す
+            expect(cannon.angle).toBeCloseTo(Math.PI / 4);
+            expect(cannon.rotationSpeed).toBeLessThan(0);
         });
 
-        it('角度が2πを超えると正規化される', () => {
-            const cannon = new CannonImpl({ x: 0, y: 0 }, 0, Math.PI);
+        it('角度が上限を超えると90度範囲内に折り返される', () => {
+            const cannon = new CannonImpl({ x: 0, y: 0 }, 0, Math.PI / 2);
 
-            cannon.rotate(3); // 3秒で3πラジアン回転
+            cannon.rotate(1.5); // 3π/4 -> π/2 から π/4 折り返して π/4
 
-            // 3π = 2π + π なので、πになるはず
-            expect(cannon.angle).toBeCloseTo(Math.PI);
+            expect(cannon.angle).toBeCloseTo(Math.PI / 4);
+            expect(cannon.rotationSpeed).toBeCloseTo(-Math.PI / 2);
         });
 
-        it('負の角度も正規化される', () => {
-            const cannon = new CannonImpl({ x: 0, y: 0 }, 0, -Math.PI / 2);
+        it('角度が下限を下回ると正方向に折り返される', () => {
+            const cannon = new CannonImpl({ x: 0, y: 0 }, 0, -Math.PI / 2, Math.PI / 4);
 
-            cannon.rotate(1); // 1秒
+            cannon.rotate(1.0); // π/4 - π/2 = -π/4 -> 0 から +π/4 に折り返す
 
-            // -π/2 は 3π/2 に正規化される
-            expect(cannon.angle).toBeCloseTo(3 * Math.PI / 2);
+            expect(cannon.angle).toBeCloseTo(Math.PI / 4);
+            expect(cannon.rotationSpeed).toBeCloseTo(Math.PI / 2);
         });
     });
 
@@ -101,12 +104,12 @@ describe('Cannon', () => {
             const ball = cannon.fire();
 
             expect(ball).toBeNull();
-            expect(cannon.getBallCount()).toBe(0); // 玉数は変わらない
+            expect(cannon.getBallCount()).toBe(0);
         });
 
         it('発射された玉は現在の角度方向に速度を持つ（要件4.1）', () => {
             const cannon = new CannonImpl({ x: 10, y: 10 }, 0);
-            cannon.angle = 0; // 右方向
+            cannon.angle = 0;
 
             const ball = cannon.fire();
 
@@ -119,11 +122,9 @@ describe('Cannon', () => {
             const cannon = new CannonImpl({ x: 10, y: 10 }, 0);
             cannon.setBallCount(2);
 
-            // 0度（右方向）
             cannon.angle = 0;
             const ball1 = cannon.fire();
 
-            // 90度（下方向）
             cannon.angle = Math.PI / 2;
             const ball2 = cannon.fire();
 
@@ -169,21 +170,21 @@ describe('Cannon', () => {
         it('プレイヤー1は右上に配置される（要件1.2）', () => {
             const cannon = CannonImpl.createAtCorner(1);
 
-            expect(cannon.position).toEqual({ x: 34, y: 0 });
+            expect(cannon.position).toEqual({ x: 49, y: 0 });
             expect(cannon.playerId).toBe(1);
         });
 
         it('プレイヤー2は左下に配置される（要件1.2）', () => {
             const cannon = CannonImpl.createAtCorner(2);
 
-            expect(cannon.position).toEqual({ x: 0, y: 34 });
+            expect(cannon.position).toEqual({ x: 0, y: 49 });
             expect(cannon.playerId).toBe(2);
         });
 
         it('プレイヤー3は右下に配置される（要件1.2）', () => {
             const cannon = CannonImpl.createAtCorner(3);
 
-            expect(cannon.position).toEqual({ x: 34, y: 34 });
+            expect(cannon.position).toEqual({ x: 49, y: 49 });
             expect(cannon.playerId).toBe(3);
         });
 
@@ -193,9 +194,9 @@ describe('Cannon', () => {
         });
 
         it('カスタムボードサイズに対応する', () => {
-            const cannon = CannonImpl.createAtCorner(1, 50, 50);
+            const cannon = CannonImpl.createAtCorner(1, 35, 35);
 
-            expect(cannon.position).toEqual({ x: 49, y: 0 });
+            expect(cannon.position).toEqual({ x: 34, y: 0 });
         });
     });
 

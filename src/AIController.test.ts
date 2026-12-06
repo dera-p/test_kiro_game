@@ -38,20 +38,17 @@ describe('AIController', () => {
     describe('decideFire - Easy AI', () => {
         it('should make firing decisions for easy AI', () => {
             const ai = new AIControllerImpl('easy');
-            const player = players[0]; // Easy AI player
+            const player = players[0];
 
-            // Call decideFire multiple times to test randomness
             let firedCount = 0;
             for (let i = 0; i < 100; i++) {
                 const shouldFire = ai.decideFire(player.cannon, board, players);
                 if (shouldFire) {
                     firedCount++;
                 }
-                // Rotate cannon to change angle
                 player.cannon.rotate(0.1);
             }
 
-            // Easy AI should fire sometimes but not always
             expect(firedCount).toBeGreaterThan(0);
             expect(firedCount).toBeLessThan(100);
         });
@@ -60,10 +57,7 @@ describe('AIController', () => {
             const ai = new AIControllerImpl('easy');
             const player = players[0];
 
-            // First decision
             const firstDecision = ai.decideFire(player.cannon, board, players);
-
-            // Immediate second decision should be false due to cooldown
             const secondDecision = ai.decideFire(player.cannon, board, players);
 
             if (firstDecision) {
@@ -76,15 +70,11 @@ describe('AIController', () => {
             const player = players[0];
             player.ballCount = 0;
 
-            // Even if AI decides to fire, it shouldn't when ballCount is 0
             for (let i = 0; i < 50; i++) {
                 ai.decideFire(player.cannon, board, players);
-                // AI might decide to fire, but the game system should prevent it
                 player.cannon.rotate(0.1);
             }
 
-            // This test just ensures AI can make decisions even with 0 balls
-            // The actual prevention happens in GameSystem
             expect(player.ballCount).toBe(0);
         });
     });
@@ -92,9 +82,8 @@ describe('AIController', () => {
     describe('decideFire - Hard AI', () => {
         it('should make firing decisions for hard AI', () => {
             const ai = new AIControllerImpl('hard');
-            const player = players[2]; // Hard AI player
+            const player = players[2];
 
-            // Call decideFire multiple times
             let firedCount = 0;
             for (let i = 0; i < 100; i++) {
                 const shouldFire = ai.decideFire(player.cannon, board, players);
@@ -104,7 +93,6 @@ describe('AIController', () => {
                 player.cannon.rotate(0.05);
             }
 
-            // Hard AI should make strategic decisions
             expect(firedCount).toBeGreaterThanOrEqual(0);
         });
 
@@ -115,14 +103,12 @@ describe('AIController', () => {
             const easyPlayer = players[0];
             const hardPlayer = players[2];
 
-            // Set both cannons to point at enemy territory
-            easyPlayer.cannon.angle = Math.PI / 4; // 45 degrees
+            easyPlayer.cannon.angle = Math.PI / 4;
             hardPlayer.cannon.angle = Math.PI / 4;
 
             let easyDecisions = 0;
             let hardDecisions = 0;
 
-            // Run many iterations with small delays to allow cooldown to pass
             for (let i = 0; i < 200; i++) {
                 if (easyAI.decideFire(easyPlayer.cannon, board, players)) {
                     easyDecisions++;
@@ -131,15 +117,12 @@ describe('AIController', () => {
                     hardDecisions++;
                 }
 
-                // Small delay to allow cooldown
                 await new Promise(resolve => setTimeout(resolve, 5));
 
-                // Rotate cannons
                 easyPlayer.cannon.rotate(0.01);
                 hardPlayer.cannon.rotate(0.01);
             }
 
-            // Both should make some decisions
             expect(easyDecisions + hardDecisions).toBeGreaterThan(0);
         });
     });
@@ -151,7 +134,6 @@ describe('AIController', () => {
 
             const score = ai.evaluateBoardState(board, player.id, players);
 
-            // Score should be a positive number
             expect(score).toBeGreaterThan(0);
         });
 
@@ -159,11 +141,10 @@ describe('AIController', () => {
             const ai = new AIControllerImpl('hard');
             const player = players[0];
 
-            // Initial score
             const initialScore = ai.evaluateBoardState(board, player.id, players);
 
-            // Add more territory
-            for (let x = 12; x < 20; x++) {
+            // 初期エリア(0..24)の外側(25..35)に陣地を拡大する
+            for (let x = 25; x < 35; x++) {
                 for (let y = 0; y < 5; y++) {
                     board.setTileColor(x, y, player.color);
                 }
@@ -171,7 +152,6 @@ describe('AIController', () => {
 
             const newScore = ai.evaluateBoardState(board, player.id, players);
 
-            // Score should increase with more territory
             expect(newScore).toBeGreaterThan(initialScore);
         });
 
@@ -185,7 +165,6 @@ describe('AIController', () => {
             player.ballCount = 100;
             const score2 = ai.evaluateBoardState(board, player.id, players);
 
-            // More balls should give higher score
             expect(score2).toBeGreaterThan(score1);
         });
 
@@ -198,7 +177,6 @@ describe('AIController', () => {
             player.activateBarrier(30);
             const scoreWithBarrier = ai.evaluateBoardState(board, player.id, players);
 
-            // Barrier should increase score
             expect(scoreWithBarrier).toBeGreaterThan(scoreWithoutBarrier);
         });
 
@@ -211,14 +189,13 @@ describe('AIController', () => {
             player.disable(30);
             const scoreDisabled = ai.evaluateBoardState(board, player.id, players);
 
-            // Being disabled should decrease score
             expect(scoreDisabled).toBeLessThan(scoreNormal);
         });
     });
 
     describe('Integration with Player', () => {
         it('should work with AI players', () => {
-            const player = players[0]; // Easy AI
+            const player = players[0];
             expect(player.isAI).toBe(true);
             expect(player.aiDifficulty).toBe('easy');
 
@@ -250,7 +227,6 @@ describe('AIController', () => {
             const player = players[0];
             player.eliminate();
 
-            // AI can still make decisions, but game system should ignore them
             const decision = ai.decideFire(player.cannon, board, players);
             expect(typeof decision).toBe('boolean');
         });
@@ -260,7 +236,6 @@ describe('AIController', () => {
             const player = players[0];
             player.disable(30);
 
-            // AI can still make decisions, but game system should ignore them
             const decision = ai.decideFire(player.cannon, board, players);
             expect(typeof decision).toBe('boolean');
         });
@@ -310,7 +285,6 @@ describe('AIController', () => {
                 player.cannon.rotate(0.1);
             }
 
-            // AI should eventually decide to fire
             expect(fired).toBe(true);
         });
 
@@ -318,12 +292,10 @@ describe('AIController', () => {
             const ai = new AIControllerImpl('hard');
             const player = players[2];
 
-            // Hard AI should evaluate board state
             const score = ai.evaluateBoardState(board, player.id, players);
             expect(typeof score).toBe('number');
             expect(score).toBeGreaterThan(0);
 
-            // Hard AI should make decisions based on evaluation
             const decision = ai.decideFire(player.cannon, board, players);
             expect(typeof decision).toBe('boolean');
         });
@@ -332,16 +304,13 @@ describe('AIController', () => {
             const ai = new AIControllerImpl('easy');
             const player = players[0];
 
-            // Easy AI should make random but valid decisions
             const decisions: boolean[] = [];
             for (let i = 0; i < 200; i++) {
                 decisions.push(ai.decideFire(player.cannon, board, players));
                 player.cannon.rotate(0.01);
-                // Small delay to allow cooldown
                 await new Promise(resolve => setTimeout(resolve, 5));
             }
 
-            // Should have mix of true and false (not all optimal)
             const trueCount = decisions.filter(d => d).length;
             const falseCount = decisions.filter(d => !d).length;
 
@@ -353,17 +322,15 @@ describe('AIController', () => {
             const ai = new AIControllerImpl('hard');
             const player = players[2];
 
-            // First decision
             const time1 = Date.now();
             const decision1 = ai.decideFire(player.cannon, board, players);
 
             if (decision1) {
-                // Immediate second decision should be blocked by cooldown
                 const decision2 = ai.decideFire(player.cannon, board, players);
                 const time2 = Date.now();
 
                 expect(decision2).toBe(false);
-                expect(time2 - time1).toBeLessThan(100); // Should be instant check
+                expect(time2 - time1).toBeLessThan(100);
             }
         });
     });

@@ -22,7 +22,7 @@ export interface Player {
     isAI: boolean;
 
     /** AI難易度（AIの場合のみ） */
-    aiDifficulty?: "easy" | "hard";
+    aiDifficulty?: "easy" | "hard" | "baby";
 
     /** バリアが有効かどうか */
     barrierActive: boolean;

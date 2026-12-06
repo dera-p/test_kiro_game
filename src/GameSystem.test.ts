@@ -44,7 +44,7 @@ describe('GameSystem', () => {
                 { isAI: false, color: 'blue' },
                 { isAI: false, color: 'green' },
                 { isAI: false, color: 'yellow' },
-                { isAI: false, color: 'red' } // 5 players
+                { isAI: false, color: 'red' }
             ])).toThrow();
         });
 
@@ -58,13 +58,13 @@ describe('GameSystem', () => {
 
             const board = gameSystem.getBoard();
 
-            // Check top-left corner (red)
+            // Check top-left corner (red: 0..24)
             expect(board.getTile(0, 0).color).toBe('red');
-            expect(board.getTile(11, 11).color).toBe('red');
+            expect(board.getTile(24, 24).color).toBe('red');
 
-            // Check top-right corner (blue)
-            expect(board.getTile(34, 0).color).toBe('blue');
-            expect(board.getTile(23, 11).color).toBe('blue');
+            // Check top-right corner (blue: 25..49)
+            expect(board.getTile(49, 0).color).toBe('blue');
+            expect(board.getTile(25, 24).color).toBe('blue');
         });
     });
 
@@ -84,11 +84,11 @@ describe('GameSystem', () => {
 
         it('should update elapsed time', () => {
             gameSystem.start();
-            gameSystem.update(1.0); // 1 second
+            gameSystem.update(1.0);
 
             expect(gameSystem.getElapsedTime()).toBe(1.0);
 
-            gameSystem.update(0.5); // 0.5 seconds
+            gameSystem.update(0.5);
             expect(gameSystem.getElapsedTime()).toBe(1.5);
         });
 
@@ -98,7 +98,7 @@ describe('GameSystem', () => {
             const players = gameSystem.getPlayers();
             const initialAngle = players[0].cannon.angle;
 
-            gameSystem.update(0.1); // 0.1 seconds
+            gameSystem.update(0.1);
 
             const newAngle = players[0].cannon.angle;
             expect(newAngle).not.toBe(initialAngle);
@@ -108,18 +108,12 @@ describe('GameSystem', () => {
             gameSystem.start();
 
             const players = gameSystem.getPlayers();
-
-            // Set initial position to avoid immediate area transition
             players[0].device.smallBall.position = 0.1;
             const initialPosition = players[0].device.smallBall.position;
 
-            // Update with small deltaTime to avoid crossing area boundary
-            gameSystem.update(0.1); // Small update
+            gameSystem.update(0.1);
 
             const newPosition = players[0].device.smallBall.position;
-            // Position should increase (unless it crossed an area boundary and reset)
-            // Since we start at 0.1 and update 0.1s with fallSpeed 0.5, we move 0.05
-            // So we should be at 0.15, which is still in multiplier area
             expect(newPosition).toBeGreaterThan(initialPosition);
         });
     });
@@ -175,7 +169,6 @@ describe('GameSystem', () => {
         });
 
         it('should save and load game state', () => {
-            // Update game state
             gameSystem.update(2.5);
             gameSystem.fire(0);
 
@@ -184,10 +177,8 @@ describe('GameSystem', () => {
             const originalBallCount = players[0].ballCount;
             const originalAngle = players[0].cannon.angle;
 
-            // Save state
             const savedState = gameSystem.save();
 
-            // Create new game system and load state
             const newGameSystem = new GameSystemImpl();
             const config: PlayerConfig[] = [
                 { isAI: false, color: 'red' },
@@ -196,7 +187,6 @@ describe('GameSystem', () => {
             newGameSystem.initialize(config);
             newGameSystem.load(savedState);
 
-            // Verify state was restored
             expect(newGameSystem.getElapsedTime()).toBe(originalElapsedTime);
             const loadedPlayers = newGameSystem.getPlayers();
             expect(loadedPlayers[0].ballCount).toBe(originalBallCount);
@@ -214,15 +204,14 @@ describe('GameSystem', () => {
             gameSystem.start();
         });
 
-        it('should detect elimination when cannon tile is taken', () => {
+        it('should detect elimination when cannon tile is taken after grace period', () => {
             const board = gameSystem.getBoard();
             const players = gameSystem.getPlayers();
 
-            // Change player 0's cannon tile to blue
             board.setTileColor(0, 0, 'blue');
 
-            // Update to trigger elimination check
-            gameSystem.update(0.1);
+            // 開始直後3秒間の猶予経過後に脱落判定が実行される
+            gameSystem.update(3.1);
 
             expect(players[0].isEliminated).toBe(true);
         });
@@ -231,9 +220,8 @@ describe('GameSystem', () => {
             const board = gameSystem.getBoard();
             const players = gameSystem.getPlayers();
 
-            // Eliminate player 0
             board.setTileColor(0, 0, 'blue');
-            gameSystem.update(0.1);
+            gameSystem.update(3.1);
 
             expect(players[0].isEliminated).toBe(true);
             expect(gameSystem.getWinner()).toBe(players[1]);
@@ -254,15 +242,9 @@ describe('GameSystem', () => {
             const players = gameSystem.getPlayers();
             players[0].ballCount = 10;
 
-            // Set small ball to just before multiplier area boundary
             players[0].device.smallBall.position = 0.32;
-
-            // Update to trigger area entry (should cross into auto_fire area and reset)
             gameSystem.update(0.1);
 
-            // After crossing area boundary, ball count should have been multiplied
-            // Note: This test depends on the exact timing of area transitions
-            // A more robust test would manually trigger the device effect
             expect(players[0].ballCount).toBeGreaterThanOrEqual(10);
         });
     });

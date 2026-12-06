@@ -23,6 +23,8 @@ export class GameSystemImpl implements GameSystem {
     private aiControllers: Map<number, AIControllerImpl> = new Map();
     private roulette: Roulette = new Roulette();
     private elapsedTime: number = 0;
+    private timeLimit: number = 0; // 制限時間（秒、0は無制限）
+    private isTimeUpState: boolean = false;
     private winner: PlayerImpl | null = null;
     private isRunning: boolean = false;
 
@@ -49,6 +51,16 @@ export class GameSystemImpl implements GameSystem {
 
         // 要件1.3: 4つの角に12×12の初期エリアを設定
         this.board.initializeCornerAreas();
+
+        // デバッグ: 初期化後のキャノン下のタイルの色を確認
+        console.log('=== 初期化後のキャノン下のタイルの色 ===');
+        for (const player of this.players) {
+            const cannonPos = player.cannon.position;
+            const tileX = Math.floor(cannonPos.x);
+            const tileY = Math.floor(cannonPos.y);
+            const tile = this.board.getTile(tileX, tileY);
+            console.log(`プレイヤー${player.id + 1} (${player.color}): キャノン位置=(${tileX}, ${tileY}), タイルの色=${tile.color}`);
+        }
 
         // 各プレイヤーに自動発射コントローラーを作成
         for (const player of this.players) {
@@ -96,14 +108,25 @@ export class GameSystemImpl implements GameSystem {
         // 玉の更新
         this.updateBalls(deltaTime);
 
-        // 脱落判定
-        checkAllEliminations(this.players, this.board);
+        // 脱落判定（最初の3秒はスキップ）
+        // ゲームが始まったばかりの時は、脱落チェックをしないよ！
+        if (this.elapsedTime >= 3.0) {
+            checkAllEliminations(this.players, this.board);
+        }
 
         // 勝利判定
         const victor = checkVictory(this.players);
         if (victor) {
             this.winner = victor as PlayerImpl;
             this.isRunning = false; // 要件11.3: ゲームを停止
+            return;
+        }
+
+        // 制限時間（タイムアップ）による陣地勝敗判定
+        if (this.timeLimit > 0 && this.elapsedTime >= this.timeLimit) {
+            this.isTimeUpState = true;
+            this.resolveTimeUpVictory();
+            this.isRunning = false;
         }
     }
 
@@ -179,6 +202,15 @@ export class GameSystemImpl implements GameSystem {
             }
         }
 
+        // スピンの効果表示時間管理
+        if (player.rouletteEffectDisplayTime > 0) {
+            player.rouletteEffectDisplayTime -= deltaTime;
+            if (player.rouletteEffectDisplayTime <= 0) {
+                player.rouletteEffectDisplayTime = 0;
+                player.lastRouletteEffect = null;
+            }
+        }
+
         // キャノンの回転
         player.cannon.rotate(deltaTime);
 
@@ -230,8 +262,8 @@ export class GameSystemImpl implements GameSystem {
                     break;
 
                 case 'auto_fire':
-                    // 要件7.1: 自動発射を開始
-                    if (player.canControl() && player.ballCount > 0) {
+                    // 要件7.1: 自動発射を開始（baby AIは自動発射しない）
+                    if (player.canControl() && player.ballCount > 0 && player.aiDifficulty !== 'baby') {
                         console.log(`Auto-fire started for player ${player.id}`);
                         player.autoFireActive = true;
                         autoFireController?.start(player.cannon);
@@ -243,19 +275,36 @@ export class GameSystemImpl implements GameSystem {
                     if (player.canControl()) {
                         const effect = this.roulette.spin();
                         console.log(`Roulette effect: ${effect}`);
+
+                        // クロス（スピア）に止まったときはその場でフィールド中央を十字に塗る
+                        if (effect === 'cross') {
+                            applyRouletteEffect('cross', player, this.players, this.board);
+                        }
+
+
+
                         // 効果を保存リストに追加（カードとして保存）
-                        player.savedRouletteEffects.push(effect);
+                        if (player.savedRouletteEffects.length < 3) {
+                            player.savedRouletteEffects.push(effect);
+                            player.lastRouletteEffect = effect;
+                        } else {
+                            // 手札が満杯でもクロスが止まった場合は演出用の効果を表示
+                            player.lastRouletteEffect = effect === 'cross' ? 'cross' : 'FULL!';
+                        }
                         // スピンの効果を表示用に保存（3秒間表示）
-                        player.lastRouletteEffect = effect;
                         player.rouletteEffectDisplayTime = 3;
+
+
+
+
                     }
                     break;
             }
         }
 
-        // 自動発射の更新
+        // 自動発射の更新（無効化中は発射しない）
         const autoFireController = this.autoFireControllers.get(player.id);
-        if (autoFireController?.isActive()) {
+        if (autoFireController?.isActive() && player.canControl()) {
             // 自動発射用のカスタム更新（プレイヤーの玉数を使用）
             this.updateAutoFire(player, autoFireController);
 
@@ -314,14 +363,17 @@ export class GameSystemImpl implements GameSystem {
             return null;
         }
 
-        // プレイヤーの玉数を減らす
+        // プレイヤーの玉数を減らす（最低1個は残す）
         player.ballCount--;
+        if (player.ballCount < 1) {
+            player.ballCount = 1;
+        }
 
         // 打った玉の数をカウント
         player.firedBallCount++;
 
         // キャノンから玉を発射（キャノンの内部ballCountは使わない）
-        const speed = 35; // タイル/秒（速く）
+        const speed = 80; // タイル/秒（速く！）
         const velocity = {
             x: Math.cos(player.cannon.angle) * speed,
             y: Math.sin(player.cannon.angle) * speed
@@ -356,7 +408,7 @@ export class GameSystemImpl implements GameSystem {
         console.log(`Using saved effect: ${effect}`);
 
         // 効果を適用
-        applyRouletteEffect(effect as RouletteEffect, player, this.players);
+        applyRouletteEffect(effect as RouletteEffect, player, this.players, this.board);
 
         // カードを削除
         player.savedRouletteEffects.splice(effectIndex, 1);
@@ -512,5 +564,63 @@ export class GameSystemImpl implements GameSystem {
      */
     getBalls(): Ball[] {
         return this.balls;
+    }
+
+    /** 制限時間を設定する（秒、0は無制限） */
+    setTimeLimit(seconds: number): void {
+        this.timeLimit = seconds;
+    }
+
+    /** 制限時間を取得する */
+    getTimeLimit(): number {
+        return this.timeLimit;
+    }
+
+    /** 残り時間を取得する（秒） */
+    getTimeRemaining(): number {
+        return this.timeLimit > 0 ? Math.max(0, this.timeLimit - this.elapsedTime) : 0;
+    }
+
+    /** タイムアップで終了したかどうか */
+    isTimeUp(): boolean {
+        return this.isTimeUpState;
+    }
+
+    /**
+     * タイムアップ時に陣地タイル数が最も多い生存プレイヤーを勝者として判定する
+     */
+    private resolveTimeUpVictory(): void {
+        const alivePlayers = this.players.filter(p => !p.isEliminated);
+        if (alivePlayers.length === 0) {
+            return;
+        }
+
+        const tileCounts = new Map<string, number>();
+        for (let y = 0; y < this.board.height; y++) {
+            for (let x = 0; x < this.board.width; x++) {
+                const c = this.board.getTile(x, y).color;
+                if (c) {
+                    tileCounts.set(c, (tileCounts.get(c) || 0) + 1);
+                }
+            }
+        }
+
+        let bestPlayer = alivePlayers[0];
+        let maxTiles = -1;
+
+        for (const p of alivePlayers) {
+            const count = tileCounts.get(p.color) || 0;
+            if (count > maxTiles) {
+                maxTiles = count;
+                bestPlayer = p;
+            } else if (count === maxTiles) {
+                if (p.firedBallCount > bestPlayer.firedBallCount) {
+                    bestPlayer = p;
+                }
+            }
+        }
+
+        this.winner = bestPlayer;
+        console.log(`⏱️ TIME UP! 勝者: Player ${bestPlayer.id + 1} (陣地: ${maxTiles}マス)`);
     }
 }

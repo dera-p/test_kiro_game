@@ -72,11 +72,18 @@ export class Device implements IDevice {
 
     /**
      * 倍率エリアのタイプを変更する
-     * 要件8.3, 8.4: ルーレットで✖️3、✖️4に変更
+     * 要件8.3, 8.4: ルーレットで✖️3、✖️4に変更（30秒後に元に戻る）
      * 
      * @param multiplier 新しい倍率タイプ
      */
     setMultiplierArea(multiplier: MultiplierType): void {
         this.multiplierArea = multiplier;
+
+        // 30秒後に✖️2に戻す
+        if (multiplier === 'x3' || multiplier === 'x4') {
+            setTimeout(() => {
+                this.multiplierArea = 'x2';
+            }, 30000); // 30秒 = 30000ミリ秒
+        }
     }
 }
