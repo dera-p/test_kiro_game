@@ -4,384 +4,617 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cannon Ball Game</title>
+    <title>CANNON ROYALE 3D - Cannon Ball Game</title>
     <style>
-        body {
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
             margin: 0;
-            padding: 20px;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: #333333;
-            min-height: 100vh;
-            transition: background 0.5s ease;
-        }
-
-        body.theme-purple {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        }
-
-        body.theme-blue {
-            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-        }
-
-        body.theme-green {
-            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
-        }
-
-        body.theme-orange {
-            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
-        }
-
-        body.theme-pink {
-            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-        }
-
-        body.theme-dark {
-            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
-        }
-
-        /* 背景模様 */
-        body.pattern-dots::before {
-            content: '';
-            position: fixed;
-            top: 0;
-            left: 0;
+            padding: 0;
             width: 100%;
-            height: 100%;
-            background-image: radial-gradient(circle, rgba(255, 255, 255, 0.3) 2px, transparent 2px);
-            background-size: 20px 20px;
-            pointer-events: none;
-            z-index: 0;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Segoe UI', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+            background-color: #070b14;
+            color: #ffffff;
+            user-select: none;
         }
 
-        body.pattern-grid::before {
-            content: '';
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-image:
-                linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
-            background-size: 30px 30px;
-            pointer-events: none;
-            z-index: 0;
-        }
+        body.theme-purple { background: radial-gradient(circle at center, #1e1b4b 0%, #070b14 100%); }
+        body.theme-blue   { background: radial-gradient(circle at center, #0f172a 0%, #050811 100%); }
+        body.theme-green  { background: radial-gradient(circle at center, #064e3b 0%, #070b14 100%); }
+        body.theme-orange { background: radial-gradient(circle at center, #431407 0%, #070b14 100%); }
+        body.theme-pink   { background: radial-gradient(circle at center, #500724 0%, #070b14 100%); }
+        body.theme-dark   { background: radial-gradient(circle at center, #111827 0%, #030712 100%); }
 
-        body.pattern-diagonal::before {
-            content: '';
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-image: repeating-linear-gradient(45deg,
-                    transparent,
-                    transparent 20px,
-                    rgba(255, 255, 255, 0.1) 20px,
-                    rgba(255, 255, 255, 0.1) 22px);
-            pointer-events: none;
-            z-index: 0;
-        }
-
-        body.pattern-circles::before {
-            content: '';
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-image: radial-gradient(circle, transparent 20%, rgba(255, 255, 255, 0.05) 20%, rgba(255, 255, 255, 0.05) 80%, transparent 80%);
-            background-size: 50px 50px;
-            pointer-events: none;
-            z-index: 0;
-        }
-
+        /* =========================================
+           🏆 全画面フィットコンテナ（スクロールゼロ）
+           ========================================= */
         #container {
-            position: relative;
-            z-index: 1;
-        }
-
-        #container {
-            max-width: 1200px;
-            margin: 0 auto;
-            position: relative;
-            z-index: 1;
-        }
-
-        h1 {
-            text-align: center;
-            margin-bottom: 20px;
-            color: #ffffff;
-            font-size: 48px;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
-            font-weight: bold;
-            transition: color 0.3s ease;
-        }
-
-        body.text-white h1,
-        body.text-white #timer {
-            color: #ffffff;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
-        }
-
-        body.text-black h1,
-        body.text-black #timer {
-            color: #000000;
-            text-shadow: 2px 2px 4px rgba(255, 255, 255, 0.5);
-        }
-
-        body.text-yellow h1,
-        body.text-yellow #timer {
-            color: #ffeb3b;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
-        }
-
-        body.text-cyan h1,
-        body.text-cyan #timer {
-            color: #00e5ff;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
-        }
-
-        body.text-pink h1,
-        body.text-pink #timer {
-            color: #ff4081;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
-        }
-
-        #controls {
-            background: rgba(255, 255, 255, 0.95);
-            padding: 25px;
-            border-radius: 15px;
-            margin-bottom: 20px;
-            border: none;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
-            backdrop-filter: blur(10px);
-        }
-
-        .control-group {
-            margin-bottom: 15px;
-        }
-
-        label {
-            display: inline-block;
-            width: 120px;
-            font-weight: bold;
-            color: #555;
-        }
-
-        select,
-        button {
-            padding: 10px 16px;
-            border-radius: 8px;
-            border: 2px solid #ddd;
-            background-color: #ffffff;
-            color: #333;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            font-size: 14px;
-        }
-
-        select:hover {
-            border-color: #667eea;
-            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
-        }
-
-        input[type="color"] {
-            width: 50px;
-            height: 38px;
-            border: 2px solid #ddd;
-            border-radius: 8px;
-            cursor: pointer;
-            margin-left: 10px;
-            transition: all 0.3s ease;
-        }
-
-        input[type="color"]:hover {
-            border-color: #667eea;
-            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
-        }
-
-        button {
-            margin-right: 10px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: #ffffff;
-            border: none;
-            font-weight: bold;
-            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
-        }
-
-        button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
-        }
-
-        button:active {
-            transform: translateY(0);
-        }
-
-        button:disabled {
-            background: linear-gradient(135deg, #cccccc 0%, #999999 100%);
-            color: #666666;
-            cursor: not-allowed;
-            box-shadow: none;
-            transform: none;
-        }
-
-        #gameCanvas {
-            display: block;
-            margin: 0 auto;
-            background-color: #ffffff;
-            border: none;
-            border-radius: 15px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-        }
-
-        #gameInfo {
-            background: rgba(255, 255, 255, 0.95);
-            padding: 20px;
-            border-radius: 15px;
-            margin-top: 20px;
+            width: 100%;
+            height: 100vh;
             display: flex;
-            justify-content: space-around;
-            flex-wrap: wrap;
-            border: none;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            flex-direction: column;
+            padding: 8px 14px 10px 14px;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        /* 上部スリムヘッダー（ロゴ + 操作ボタン） */
+        #topBar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            height: 44px;
+            flex-shrink: 0;
+            margin-bottom: 6px;
+        }
+
+        /* 左上 CANNON ROYALE 立体ロゴ */
+        .brand-logo {
+            display: flex;
+            flex-direction: column;
+            line-height: 0.92;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.7));
+            flex-shrink: 0;
+        }
+
+        .brand-logo .logo-cannon {
+            font-size: 26px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            color: #fef3c7;
+            text-shadow: 0 2px 0 #b45309, 0 4px 8px rgba(0,0,0,0.8);
+        }
+
+        .brand-logo .logo-royale {
+            font-size: 24px;
+            font-weight: 900;
+            letter-spacing: 3px;
+            color: #38bdf8;
+            text-shadow: 0 2px 0 #0369a1, 0 4px 8px rgba(0,0,0,0.8);
+        }
+
+        /* フィールド上部中央ルーレットスピナーウィジェット（大型高視認性版） */
+        #rouletteHeaderWidget {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            background: rgba(15, 23, 42, 0.92);
+            border: 2px solid rgba(56, 189, 248, 0.55);
+            border-radius: 18px;
+            padding: 8px 20px;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75), inset 0 1px 1px rgba(255, 255, 255, 0.2);
             backdrop-filter: blur(10px);
+            gap: 16px;
+            height: auto;
+            justify-content: center;
+            pointer-events: none;
+            transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
         }
 
-        .player-info {
-            padding: 15px;
-            margin: 5px;
-            border-radius: 12px;
-            min-width: 200px;
-            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-            border-left: 5px solid #333;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-            transition: all 0.3s ease;
+        #rouletteHeaderWidget.spinning-active {
+            transform: translateX(-50%) scale(1.1);
+            border-color: #facc15;
+            box-shadow: 0 10px 32px rgba(0, 0, 0, 0.85), 0 0 28px rgba(250, 204, 21, 0.75);
         }
 
-        .player-info:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        .roulette-side-box {
+            width: 130px;
+            text-align: center;
+            font-weight: 800;
+            font-size: 14px;
+            line-height: 1.25;
+            color: #e2e8f0;
         }
 
-        .player-info.eliminated {
-            opacity: 0.5;
-            filter: grayscale(100%);
+        #rouletteLeftStatus {
+            color: #4ade80;
+            text-shadow: 0 0 10px rgba(74, 222, 128, 0.4);
+        }
+
+        #rouletteRightStatus {
+            color: #facc15;
+            text-shadow: 0 0 10px rgba(250, 204, 21, 0.4);
+        }
+
+        /* カラフルな10分割ルーレットホイール（Canvas描画） */
+        .roulette-wheel-wrapper {
+            position: relative;
+            width: 84px;
+            height: 84px;
+            flex-shrink: 0;
+        }
+
+        #rouletteWheelCanvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 3px solid #f8fafc;
+            box-shadow: 0 0 18px rgba(56, 189, 248, 0.75), inset 0 0 8px rgba(0,0,0,0.7);
+            transition: transform 1.25s cubic-bezier(0.12, 0.85, 0.22, 1.06);
+        }
+
+        .roulette-wheel-wrapper::after {
+            content: '▼';
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #facc15;
+            font-size: 18px;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.95));
+            z-index: 5;
+        }
+
+        .roulette-wheel-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 18px;
+            height: 18px;
+            background: #ffffff;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 4px rgba(0,0,0,0.8);
+            z-index: 4;
+        }
+
+        /* 右上のクイックアクション＆タイマーバー */
+        #topActions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
         }
 
         #timer {
-            text-align: center;
-            font-size: 32px;
-            margin: 15px 0;
+            font-size: 16px;
+            font-weight: 800;
+            color: #f8fafc;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            padding: 6px 12px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+        }
+
+        .action-btn {
+            padding: 7px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
             color: #ffffff;
-            font-weight: bold;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
-            background: rgba(0, 0, 0, 0.2);
-            padding: 10px 20px;
-            border-radius: 10px;
-            display: inline-block;
-            width: auto;
-            margin-left: 50%;
+            font-weight: 800;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+            white-space: nowrap;
+        }
+
+        .action-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.65);
+        }
+
+        .action-btn:disabled {
+            background: #334155;
+            color: #94a3b8;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .action-btn.secondary {
+            background: rgba(30, 41, 59, 0.9);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        /* =========================================
+           ⚙️ 設定モーダルパネル (#controls)
+           ========================================= */
+        #controls {
+            position: fixed;
+            top: 64px;
+            left: 50%;
             transform: translateX(-50%);
-            transition: color 0.3s ease;
+            z-index: 1000;
+            width: 92%;
+            max-width: 960px;
+            max-height: calc(100vh - 80px);
+            overflow-y: auto;
+            background: rgba(15, 23, 42, 0.98);
+            border: 2px solid rgba(56, 189, 248, 0.4);
+            padding: 20px 24px;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), 0 0 30px rgba(56, 189, 248, 0.25);
+            backdrop-filter: blur(16px);
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 12px 18px;
         }
 
-        #cardArea {
-            background: rgba(255, 255, 255, 0.95);
-            padding: 25px;
-            border-radius: 15px;
-            margin-top: 20px;
-            border: none;
-            min-height: 120px;
-            text-align: center;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
-            backdrop-filter: blur(10px);
+        #controls.collapsed {
+            display: none !important;
         }
 
-        #cardArea h3 {
-            margin: 0 0 20px 0;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            font-size: 24px;
-            font-weight: bold;
-        }
-
-        #cardContainer {
+        .control-group {
             display: flex;
-            justify-content: center;
-            gap: 15px;
+            align-items: center;
+            gap: 8px;
             flex-wrap: wrap;
         }
 
-        .effect-card {
-            width: 90px;
-            height: 70px;
-            background-color: #ffffff;
-            border: 3px solid #4a90e2;
-            border-radius: 12px;
+        label {
+            min-width: 90px;
+            font-weight: 700;
+            color: #cbd5e1;
+            font-size: 13px;
+        }
+
+        select {
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: 1px solid #475569;
+            background-color: #1e293b;
+            color: #f8fafc;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        input[type="color"] {
+            width: 36px;
+            height: 32px;
+            border: 2px solid #64748b;
+            border-radius: 8px;
+            background: #1e293b;
+            cursor: pointer;
+            padding: 2px;
+        }
+
+        /* =========================================
+           🏟️ メインバトルエリア（アリーナ + 左右サイドバー）
+           ========================================= */
+        #gameMainArea {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            gap: 12px;
+            align-items: stretch;
+            position: relative;
+            width: 100%;
+        }
+
+        /* 左右カードサイドバー */
+        .card-sidebar {
+            width: 145px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            justify-content: center;
+            align-items: center;
+            z-index: 25;
+        }
+
+        .sidebar-panel {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 14px;
+            padding: 10px 8px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(8px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sidebar-title-badge {
+            font-size: 11px;
+            font-weight: 900;
+            color: #cbd5e1;
+            letter-spacing: 0.5px;
+            text-align: center;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 18px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .effect-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
+            gap: 4px;
             width: 100%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
-            transition: left 0.5s;
+            white-space: nowrap;
         }
 
-        .effect-card:hover::before {
-            left: 100%;
+        /* 満杯時バッジ */
+        .full-warning-badge {
+            display: none;
+            background: #ef4444;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 900;
+            padding: 2px 8px;
+            border-radius: 999px;
+            animation: pulseWarning 0.8s infinite alternate;
+        }
+
+        .full-warning-badge.visible {
+            display: inline-block;
+        }
+
+        @keyframes pulseWarning {
+            0%   { transform: scale(0.95); opacity: 0.8; }
+            100% { transform: scale(1.08); opacity: 1.0; }
+        }
+
+        /* 3つのカードスロットコンテナ */
+        .card-slots-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 100%;
+            align-items: center;
+        }
+
+        /* 空のカードスロット枠 */
+        .empty-slot {
+            width: 90px;
+            height: 110px;
+            border-radius: 12px;
+            border: 2px dashed rgba(148, 163, 184, 0.35);
+            background: rgba(30, 41, 59, 0.4);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: rgba(148, 163, 184, 0.6);
+            font-size: 11px;
+            font-weight: 800;
+            gap: 4px;
+        }
+
+        .empty-slot .slot-key {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(148, 163, 184, 0.4);
+            border-radius: 4px;
+            padding: 2px 6px;
+            color: #94a3b8;
+            font-size: 10px;
+        }
+
+        /* カードの共通デザイン */
+        .effect-card {
+            width: 90px;
+            height: 110px;
+            border-radius: 12px;
+            border: 3px solid #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 4px;
+            font-weight: 900;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
+            position: relative;
+            user-select: none;
+        }
+
+        .effect-card .card-key-hint {
+            position: absolute;
+            top: -8px;
+            right: -6px;
+            background: #0f172a;
+            color: #f8fafc;
+            border: 2px solid currentColor;
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+        }
+
+        .effect-card .card-top-label {
+            font-size: 10px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            opacity: 0.9;
+        }
+
+        .effect-card .card-main-value {
+            font-size: 22px;
+            line-height: 1;
+            text-shadow: 0 2px 6px rgba(0,0,0,0.5);
+        }
+
+        .effect-card .card-bottom-label {
+            font-size: 9px;
+            opacity: 0.85;
         }
 
         .effect-card:hover {
-            transform: translateY(-8px) scale(1.05);
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+            transform: scale(1.1) translateX(6px);
+            z-index: 50 !important;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.85), 0 0 16px currentColor;
         }
 
-        .effect-card:active {
-            transform: translateY(-4px) scale(1.02);
+        /* 右サイドバーのプレイヤーミニランキング */
+        .mini-player-item {
+            width: 100%;
+            padding: 6px 8px;
+            border-radius: 8px;
+            background: rgba(30, 41, 59, 0.6);
+            border-left: 4px solid #38bdf8;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1.25;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
         }
 
-        .empty-message {
-            color: #999;
-            font-size: 16px;
-            padding: 30px;
-            font-style: italic;
+        .mini-player-item.eliminated {
+            opacity: 0.4;
+            filter: grayscale(90%);
+        }
+
+        /* 中央3Dアリーナステージ */
+        #arenaStage {
+            flex: 1;
+            height: 100%;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8), 0 0 0 2px rgba(148, 163, 184, 0.2);
+            background: #070b14;
+            position: relative;
+        }
+
+        #threeContainer {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 従来の2Dキャンバス（2Dモード切替時用） */
+        #gameCanvas {
+            display: none;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 4隅の大型玉数カウンター */
+        .corner-score-badge {
+            position: absolute;
+            pointer-events: none;
+            font-size: 40px;
+            font-weight: 900;
+            font-family: 'Segoe UI Black', 'Arial Black', sans-serif;
+            letter-spacing: 1px;
+            text-shadow: 0 3px 0 rgba(0, 0, 0, 0.9), 0 0 20px currentColor;
+            transition: transform 0.12s ease;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1;
+        }
+
+        .corner-score-badge .player-tag {
+            font-size: 11px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 5px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid currentColor;
+            margin-top: 3px;
+            text-shadow: none;
+            white-space: nowrap;
+        }
+
+        #cornerScore0 { top: 12px; left: 10%; }
+        #cornerScore1 { top: 12px; right: 10%; }
+        #cornerScore2 { bottom: 18px; left: 14%; }
+        #cornerScore3 { bottom: 18px; right: 14%; }
+
+        /* カード飛行アニメーション */
+        .flying-card-clone {
+            position: fixed;
+            z-index: 9999;
+            pointer-events: none;
+            transition: all 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* カードカットインバナー */
+        .card-cutin-banner {
+            position: fixed;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.5);
+            padding: 14px 36px;
+            border-radius: 18px;
+            border: 3px solid #ffffff;
+            color: #ffffff;
+            font-size: 28px;
+            font-weight: 900;
+            text-align: center;
+            letter-spacing: 2px;
+            text-shadow: 0 4px 12px rgba(0,0,0,0.85);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.85), 0 0 40px currentColor;
+            z-index: 9998;
+            pointer-events: none;
+            opacity: 0;
+            animation: cutinPop 1.15s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+        }
+
+        @keyframes cutinPop {
+            0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.4) rotate(-6deg); }
+            22%  { opacity: 1; transform: translate(-50%, -50%) scale(1.12) rotate(2deg); }
+            38%  { opacity: 1; transform: translate(-50%, -50%) scale(1.0) rotate(0deg); }
+            78%  { opacity: 1; transform: translate(-50%, -55%) scale(1.02); }
+            100% { opacity: 0; transform: translate(-50%, -75%) scale(0.85); }
+        }
+
+        @keyframes scorePop {
+            0%   { transform: scale(1); }
+            40%  { transform: scale(1.35); filter: brightness(1.5); }
+            100% { transform: scale(1); }
+        }
+        .score-pop-anim {
+            animation: scorePop 0.32s ease-out;
         }
     </style>
 </head>
 
-<body>
+<body class="theme-blue">
     <div id="container">
-        <h1>🎯 Cannon Ball Game</h1>
+        <!-- 🏆 上部スリムヘッダーバー -->
+        <div id="topBar">
+            <div class="brand-logo">
+                <span class="logo-cannon">CANNON</span>
+                <span class="logo-royale">ROYALE</span>
+            </div>
 
+            <!-- ⏱️ タイマー & 操作ボタン -->
+            <div id="topActions">
+                <div id="timer">経過時間: 0:00</div>
+                <button id="startBtn" class="action-btn">▶ ゲーム開始</button>
+                <button id="toggleViewBtn" class="action-btn secondary" title="3Dと2D表示を切り替え">🧊 3D表示中</button>
+                <button id="toggleSettingsBtn" class="action-btn secondary">⚙️ 設定</button>
+                <button id="saveBtn" class="action-btn secondary" disabled>💾 保存</button>
+                <button id="loadBtn" class="action-btn secondary" disabled>📂 読込</button>
+                <a href="./test.html" class="action-btn secondary" style="text-decoration:none; display:inline-flex; align-items:center; border-color:#38bdf8; color:#38bdf8;" title="自動テスト＆演出検証ダッシュボードを開く">🧪 テスト画面</a>
+            </div>
+        </div>
+
+        <!-- ⚙️ スタート設定パネル (#controls: モーダルオーバーレイ) -->
         <div id="controls">
+            <div style="grid-column: 1 / -1; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(148,163,184,0.25); padding-bottom:12px; margin-bottom:4px;">
+                <div style="font-size:18px; font-weight:900; color:#38bdf8; display:flex; align-items:center; gap:8px;">
+                    <span>🎮</span> スタート設定（人数・操作・AI難易度を選んでバトル開始！）
+                </div>
+                <button id="panelStartBtn" class="action-btn" style="padding:10px 24px; font-size:16px; background:linear-gradient(135deg, #10b981 0%, #059669 100%); box-shadow:0 4px 15px rgba(16,185,129,0.4);">
+                    🚀 ゲーム開始！
+                </button>
+            </div>
+
             <div class="control-group">
                 <label>背景テーマ:</label>
                 <select id="backgroundTheme">
-                    <option value="purple">紫</option>
-                    <option value="blue">青</option>
-                    <option value="green">緑</option>
-                    <option value="orange">オレンジ</option>
-                    <option value="pink">ピンク</option>
+                    <option value="blue" selected>サイバーブルー</option>
+                    <option value="purple">ネオンパープル</option>
+                    <option value="green">エメラルド</option>
+                    <option value="orange">サンセット</option>
+                    <option value="pink">マゼンタ</option>
                     <option value="dark">ダーク</option>
                 </select>
             </div>
@@ -389,7 +622,7 @@
             <div class="control-group">
                 <label>背景模様:</label>
                 <select id="backgroundPattern">
-                    <option value="none">なし</option>
+                    <option value="none" selected>3Dグリッド</option>
                     <option value="dots">ドット</option>
                     <option value="grid">グリッド</option>
                     <option value="diagonal">斜め線</option>
@@ -401,10 +634,10 @@
                 <label>文字の色:</label>
                 <select id="textColor">
                     <option value="white" selected>白</option>
-                    <option value="black">黒</option>
                     <option value="yellow">黄色</option>
                     <option value="cyan">水色</option>
                     <option value="pink">ピンク</option>
+                    <option value="black">黒</option>
                 </select>
             </div>
 
@@ -418,15 +651,32 @@
             </div>
 
             <div class="control-group">
+                <label>⏱️ 制限時間:</label>
+                <select id="timeLimitSelect">
+                    <option value="60">1分 (60秒) ⚡ スピード戦</option>
+                    <option value="120">2分 (120秒)</option>
+                    <option value="180" selected>3分 (180秒) ★標準</option>
+                    <option value="300">5分 (300秒) じっくり戦</option>
+                    <option value="600">10分 (600秒)</option>
+                    <option value="900">15分 (900秒)</option>
+                    <option value="1200">20分 (1200秒)</option>
+                    <option value="1800">30分 (1800秒) 超長期戦</option>
+                    <option value="0">無制限 (脱落まで)</option>
+                </select>
+            </div>
+
+            <div class="control-group">
                 <label>Player 1:</label>
                 <select id="player1Type">
-                    <option value="human">人間</option>
+                    <option value="human-keyboard" selected>人間（⌨️キーボード）</option>
+                    <option value="human-gamepad">人間（🎮ゲームパッド）</option>
+                    <option value="ai-baby">AI (Baby) 🍼</option>
                     <option value="ai-easy">AI (Easy)</option>
                     <option value="ai-hard">AI (Hard)</option>
                 </select>
-                <input type="color" id="player1Color" value="#ff0000" title="色を選ぶ">
+                <input type="color" id="player1Color" value="#22c55e" title="色を選ぶ">
                 <select id="player1Position" title="キャノンの位置">
-                    <option value="0">左上</option>
+                    <option value="0" selected>左上</option>
                     <option value="1">右上</option>
                     <option value="2">左下</option>
                     <option value="3">右下</option>
@@ -436,11 +686,13 @@
             <div class="control-group">
                 <label>Player 2:</label>
                 <select id="player2Type">
-                    <option value="human">人間</option>
-                    <option value="ai-easy">AI (Easy)</option>
+                    <option value="human-keyboard">人間（⌨️キーボード）</option>
+                    <option value="human-gamepad">人間（🎮ゲームパッド）</option>
+                    <option value="ai-baby">AI (Baby) 🍼</option>
+                    <option value="ai-easy" selected>AI (Easy)</option>
                     <option value="ai-hard">AI (Hard)</option>
                 </select>
-                <input type="color" id="player2Color" value="#0000ff" title="色を選ぶ">
+                <input type="color" id="player2Color" value="#3b82f6" title="色を選ぶ">
                 <select id="player2Position" title="キャノンの位置">
                     <option value="0">左上</option>
                     <option value="1" selected>右上</option>
@@ -452,11 +704,13 @@
             <div class="control-group" id="player3Group">
                 <label>Player 3:</label>
                 <select id="player3Type">
-                    <option value="human">人間</option>
-                    <option value="ai-easy">AI (Easy)</option>
+                    <option value="human-keyboard">人間（⌨️キーボード）</option>
+                    <option value="human-gamepad">人間（🎮ゲームパッド）</option>
+                    <option value="ai-baby">AI (Baby) 🍼</option>
+                    <option value="ai-easy" selected>AI (Easy)</option>
                     <option value="ai-hard">AI (Hard)</option>
                 </select>
-                <input type="color" id="player3Color" value="#00ff00" title="色を選ぶ">
+                <input type="color" id="player3Color" value="#ef4444" title="色を選ぶ">
                 <select id="player3Position" title="キャノンの位置">
                     <option value="0">左上</option>
                     <option value="1">右上</option>
@@ -468,11 +722,13 @@
             <div class="control-group" id="player4Group">
                 <label>Player 4:</label>
                 <select id="player4Type">
-                    <option value="human">人間</option>
+                    <option value="human-keyboard">人間（⌨️キーボード）</option>
+                    <option value="human-gamepad">人間（🎮ゲームパッド）</option>
+                    <option value="ai-baby">AI (Baby) 🍼</option>
                     <option value="ai-easy">AI (Easy)</option>
-                    <option value="ai-hard">AI (Hard)</option>
+                    <option value="ai-hard" selected>AI (Hard)</option>
                 </select>
-                <input type="color" id="player4Color" value="#ffff00" title="色を選ぶ">
+                <input type="color" id="player4Color" value="#eab308" title="色を選ぶ">
                 <select id="player4Position" title="キャノンの位置">
                     <option value="0">左上</option>
                     <option value="1">右上</option>
@@ -480,26 +736,122 @@
                     <option value="3" selected>右下</option>
                 </select>
             </div>
-
-            <div class="control-group">
-                <button id="startBtn">ゲーム開始</button>
-                <button id="saveBtn" disabled>保存</button>
-                <button id="loadBtn" disabled>読み込み</button>
-            </div>
         </div>
 
-        <div id="timer">経過時間: 0:00</div>
+        <!-- 🏟️ メインバトルエリア（左サイドバー + 3Dアリーナ + 右サイドバー） -->
+        <div id="gameMainArea">
+            <!-- 🃏 左サイドバー（左パチンコ台の真横：Player 1 キーボードカードスロット） -->
+            <div id="leftCardSidebar" class="card-sidebar">
+                <div class="sidebar-panel">
+                    <div class="sidebar-title-badge">
+                        <span>⌨️</span> P1 カードスロット
+                    </div>
+                    <span id="p1FullBadge" class="full-warning-badge">⚠️ FULL! (最大3枚)</span>
+                    
+                    <div id="cardContainer" class="card-slots-list">
+                        <!-- スロット1〜3（HudControllerが動的描画） -->
+                        <div class="empty-slot"><span class="slot-key">[1]</span>空き</div>
+                        <div class="empty-slot"><span class="slot-key">[2]</span>空き</div>
+                        <div class="empty-slot"><span class="slot-key">[3]</span>空き</div>
+                    </div>
+                </div>
+            </div>
 
-        <canvas id="gameCanvas" width="1200" height="950"></canvas>
+            <!-- 🏟️ 中央3Dアリーナステージ -->
+            <div id="arenaStage">
+                <!-- 🎡 フィールド上部 10分割ルーレットウィジェット -->
+                <div id="rouletteHeaderWidget">
+                    <div id="rouletteLeftStatus" class="roulette-side-box">
+                        READY TO<br>BATTLE!
+                    </div>
+                    <div class="roulette-wheel-wrapper">
+                        <canvas id="rouletteWheelCanvas" width="168" height="168"></canvas>
+                        <div class="roulette-wheel-center"></div>
+                    </div>
+                    <div id="rouletteRightStatus" class="roulette-side-box">
+                        Hit <strong>R</strong> gate<br>to spin!
+                    </div>
+                </div>
 
-        <div id="cardArea">
-            <h3>🎴 あなたのカード</h3>
-            <div id="cardContainer">
-                <div class="empty-message">スピンエリアに入ると、カードがもらえます</div>
+                <div id="threeContainer"></div>
+                <canvas id="gameCanvas"></canvas>
+
+                <!-- 4隅の大型玉数カウンター -->
+                <div id="cornerScore0" class="corner-score-badge" style="color: #22c55e;">
+                    <span class="score-num">10</span>
+                    <span class="player-tag">P1</span>
+                </div>
+                <div id="cornerScore1" class="corner-score-badge" style="color: #3b82f6;">
+                    <span class="score-num">10</span>
+                    <span class="player-tag">P2</span>
+                </div>
+                <div id="cornerScore2" class="corner-score-badge" style="color: #ef4444;">
+                    <span class="score-num">10</span>
+                    <span class="player-tag">P3</span>
+                </div>
+                <div id="cornerScore3" class="corner-score-badge" style="color: #eab308;">
+                    <span class="score-num">10</span>
+                    <span class="player-tag">P4</span>
+                </div>
+            </div>
+
+            <!-- 🎮 右サイドバー（右パチンコ台の真横：Player 2 ゲームパッドスロット または 全体ステータス） -->
+            <div id="rightCardSidebar" class="card-sidebar">
+                <!-- ゲームパッドプレイヤーがいる場合 -->
+                <div id="cardAreaGamepad" class="sidebar-panel" style="display:none;">
+                    <div class="sidebar-title-badge">
+                        <span>🎮</span> P2 カードスロット
+                    </div>
+                    <span id="p2FullBadge" class="full-warning-badge">⚠️ FULL!</span>
+                    <div id="cardContainerGamepad" class="card-slots-list">
+                        <div class="empty-slot"><span class="slot-key">[X]</span>空き</div>
+                        <div class="empty-slot"><span class="slot-key">[Y]</span>空き</div>
+                        <div class="empty-slot"><span class="slot-key">[L1]</span>空き</div>
+                    </div>
+                </div>
+
+                <!-- 対戦ステータス・ミニランキング -->
+                <div id="sidebarMiniRanking" class="sidebar-panel">
+                    <div class="sidebar-title-badge">
+                        <span>📊</span> BATTLE STATUS
+                    </div>
+                    <div id="miniRankingList" style="display:flex; flex-direction:column; gap:6px; width:100%;">
+                        <!-- 動的更新 -->
+                    </div>
+                </div>
             </div>
         </div>
+    </div>
 
-        <div id="gameInfo"></div>
+    <!-- 👀 ゲームを見るときの「閉じる」ボタン -->
+    <div id="watchingBar" style="display:none; position:fixed; top:20px; right:20px; z-index:999;">
+        <button id="closeWatchBtn" style="padding:10px 20px; font-size:15px; font-weight:bold; background:rgba(0,0,0,0.7); color:white; border:none; border-radius:10px; cursor:pointer;">✖ 閉じる</button>
+    </div>
+
+    <!-- 💀 脱落モーダル -->
+    <div id="eliminatedModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.75); z-index:1000; align-items:center; justify-content:center;">
+        <div style="background:#1e293b; color:white; border:2px solid #475569; border-radius:20px; padding:36px; text-align:center; max-width:460px; width:90%; box-shadow: 0 10px 40px rgba(0,0,0,0.7);">
+            <div style="font-size:54px; margin-bottom:8px;">💀</div>
+            <h2 style="font-size:28px; color:#f8fafc; margin:0 0 10px 0;">脱落しました！</h2>
+            <p style="color:#cbd5e1; font-size:15px; margin-bottom:24px;">どうしますか？</p>
+            <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+                <button id="watchGameBtn" style="padding:12px 24px; font-size:16px; font-weight:bold; background:linear-gradient(135deg,#3b82f6,#1d4ed8); color:white; border:none; border-radius:10px; cursor:pointer;">👀 ゲームを見る</button>
+                <button id="viewRecordBtn" style="padding:12px 24px; font-size:16px; font-weight:bold; background:linear-gradient(135deg,#10b981,#059669); color:white; border:none; border-radius:10px; cursor:pointer;">📊 記録を見る</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 📊 記録モーダル -->
+    <div id="recordModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.75); z-index:1001; align-items:center; justify-content:center;">
+        <div style="background:#ffffff; color:#1e293b; border-radius:20px; padding:36px; text-align:center; max-width:480px; width:90%; box-shadow: 0 10px 40px rgba(0,0,0,0.7);">
+            <h2 id="recordTitle" style="font-size:26px; color:#1e293b; margin:0 0 16px 0;">📊 記録</h2>
+            <div style="display:flex; gap:10px; justify-content:center; margin-bottom:16px;">
+                <button id="tabBallsBtn" onclick="switchTab('balls')" style="padding:8px 16px; font-size:14px; font-weight:bold; background:linear-gradient(135deg,#667eea,#764ba2); color:white; border:none; border-radius:8px; cursor:pointer;">🏀 打った玉の数</button>
+                <button id="tabTerritoryBtn" onclick="switchTab('territory')" style="padding:8px 16px; font-size:14px; font-weight:bold; background:#ddd; color:#555; border:none; border-radius:8px; cursor:pointer;">🗺️ 陣地の広さ</button>
+            </div>
+            <div id="recordContent" style="margin-bottom:24px;"></div>
+            <button id="closeRecordBtn" style="padding:10px 24px; font-size:15px; font-weight:bold; background:#3b82f6; color:white; border:none; border-radius:8px; cursor:pointer;">閉じる</button>
+        </div>
     </div>
 
     <script type="module" src="/src/main.ts"></script>
